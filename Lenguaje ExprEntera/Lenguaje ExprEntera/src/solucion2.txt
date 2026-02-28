@@ -1,0 +1,56 @@
+ANALIZADOR SINTÁCTICO:
+
+Ejemplos de sentencias pertenecientes a dicho lenguaje:
+   x=1;
+   y=2;
+   1+(2*x-y);
+   x-(-(2+y)+x);
+   (1+2)*3;
+
+
+programa: inicializacion_variables expresiones
+
+inicializacion_variables:
+    inicializacion_variable
+    | inicializacion_variable inicializacion_variables
+
+inicializacion_variable:
+    VARIABLE IGUAL NUMERO PYC
+
+expresiones:
+    expresion PYC
+    | expresion PYC expresiones
+
+expresion:  NUMERO
+            | VARIABLE
+            | expresion MAS expresion
+            | expresion MENOS expresion
+            | expresion POR expresion
+            | expresion DIV expresion
+            | PARENTESISABIERTO expresion PARENTESISCERRADO
+
+
+
+ELIMINAR AMBIGüedad
+
+expresion: expresion1 (MAS|MENOS) expresion
+    | expresion1
+
+expresion1: expresion2 (POR|DIV) expresion1
+    | expresion2
+
+expresion2:
+    NUMERO
+    | VARIABLE
+    | PARENTESISABIERTO expresion PARENTESISCERRADO
+    | MENOS expresion
+
+ 3*5+7
+ expresion1                     MAS     expresion
+    3*5                         +           7  expresion1->expresion2->NUMERO
+    expresion2 POR expresion1
+        3       *      5
+                    expresion2
+                        5
+                      NUMERO
+

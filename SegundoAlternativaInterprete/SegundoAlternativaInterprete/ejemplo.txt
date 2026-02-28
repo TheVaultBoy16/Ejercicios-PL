@@ -1,0 +1,24 @@
+PROGRAMA
+
+VARIABLES
+LIST l1,l2;	// l1 y l2 toman el valor lista vacía []
+INT i;		// i toma valor 0
+
+INSTRUCCIONES
+l1 = [3,4,5];
+l2 = [6,7,8];
+mostrar(i,l1,l2);           // Se muestra por consola i=0,l1=[3, 4, 5],l2=[6, 7, 8]
+si (i<l2[2]) entonces
+    l1[0]=10;
+    l2[0]=10;
+    i=3;
+    mostrar(i,l1,l2);       // Se muestra por consola i=3,l1=[10, 4, 5],l2=[10, 7, 8]
+    si (i>l1[0]) entonces
+        l1[0]=50;
+        mostrar(i,l1,l2);   // No se muestran valores al no cumplirse la condición
+    finsi
+    si (i<l1[0]) entonces
+        l1[0]=l1[0]+l2[0];
+        mostrar(i,l1,l2);   // Se muestra por consola i=3,l1=[20, 4, 5],l2=[10, 7, 8]
+    finsi
+finsi

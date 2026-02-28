@@ -1,0 +1,6 @@
+VARIABLES x,y,z; //memoria={(x,ambigua),(y,ambigua),(z,ambigua))}
+INSTRUCCIONES
+x=1;       //memoria={(x,no ambigua),(y,ambigua),(z,ambigua))}
+y=2*(x+7); //memoria={(x,no ambigua),(y,no ambigua),(z,ambigua))}
+z=z+1;     //memoria={(x,no ambigua),(y,no ambigua),(z,ambigua))} //error ...
+x=z+y;     //memoria={(x,ambigua),(y,no ambigua),(z,ambigua))} //error ...

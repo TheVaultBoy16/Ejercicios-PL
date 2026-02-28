@@ -1,0 +1,25 @@
+program
+variables
+   x,y,z;
+statements
+   if (z > 0) then
+      x = 1;
+      y = 2;
+   endif
+   read(x);
+   if (x > y) then
+      if (y < 7) then
+         y = z+1;
+         z = 2;
+      else
+         y = x;
+         z = 1;
+      endif
+      z = 12;
+   else
+      z = y+1;
+      y = 2;
+   endif
+   if (z==0) then  //z!=0
+      y = 2;
+   endif

@@ -1,0 +1,8 @@
+VARIABLES  x, y, z;
+
+INSTRUCCIONES
+   
+   x DEF y+1;
+   y DEF 2;
+   z DEF x+y;
+   EVAL z;

@@ -1,0 +1,125 @@
+OBJETIVO
+--------
+Construir un intérprete del lenguaje LCOND.
+
+DECISIONES
+----------
+
+1) Memoria para almacenar los valores de las variables.
+    En la declaración inicial de variables se asigna valor 0 a las variables enteras
+    y lista vacía a las variables de tipo lista.
+
+    variable | valor
+    ----------------
+        i    |   2
+        l1   |   [3,4,5]
+
+
+2) Las instrucciones condicionales indican si un bloque debe ser interpretado
+o no en función del valor de la condición. A cada bloque del programa se le asocia un centinela.
+Al bloque más externo se la asocia un centinela con valor SÍ HAY QUE INTERPRETAR.
+Los centinelas de los bloques externos se propagan al bloque interno, pero no al revés.
+
+3) Nuestro intérprete procesa las instrucciones secuencialmente
+únicamente si el centinela que reciben indica que hay que interpretarlas
+
+3.1) Asignación: En las asignaciones, se actualiza la memoria de variables con el valor de la expresión.
+    Para ello es necesario calcular recursivamente el valor de la expresión. La expresión puede tomar dos tipos de valores.
+    Una expresión entera tiene como valor un valor entero y una expresión lista tiene como valor una lista de enteros.
+    En caso de asignación a una posición de una lista mediante un índice, hay que reemplazar únicamente el valor entero en esa posición.
+
+3.2) Condicional: Hay que calcular recursivamente el valor de la condición consultando en memoria el valor de las variables.
+El valor calculado se pasa como centinela al bloque interno para determinar si hay que interpretar o no ese bloque.
+
+3.3) Impresión: Hay que consultar la memoria para imprimir el valor de cada variable por orden secuencial.
+
+
+GRAMÁTICA ATRIBUIDA
+------------------
+
+(global) memoria_variables
+
+programa: PROGRAMA variables instrucciones EOF
+
+variables: VARIABLES (decl_vars)*
+
+tipo dev t: t=LIST | t=INT;
+
+decl_vars: t=tipo vs=vars PUNTOYCOMA       // Decisión 1
+    {si t==LIST entonces
+        almacenar cada IDENT de vs en memoria_variables con valor lista vacía []
+     sino
+        almacenar cada IDENT de vs en memoria_variables con valor 0
+     fsi
+    }
+
+vars dev vs: IDENT COMA vs2=vars {añadir IDENT a vs y todos los elementos de vs2}
+     | IDENT {añadir IDENT a vs}
+
+instrucciones: INSTRUCCIONES {cent=SI INTERPRETAR}(lista_instrs[cent])?  //Decisión 2
+
+lista_instrs[cent]: cent_nuevo=instruccion[cent] (lista_instrs[cent_nuevo])?
+
+instruccion[cent] dev cent_nuevo: cent_nuevo=asignacion[cent]
+            | cent_nuevo=condicional[cent]
+            | cent_nuevo=impresion[cent]
+
+asignacion[cent] dev cent_nuevo:
+    IDENT (pos=indice)? ASIG v=expresion PUNTOYCOMA   // Decisión 3.1
+          { si cent==SI INTEPRETAR entonces
+                si se indica un indíce entonces
+                    actualizar con valor v el elemento de la lista IDENT en memoria correspondiente a la posición pos
+                sino
+                    actualizar el valor de IDENT en memoria con valor v
+                fsi
+            fsi
+            cent_nuevo=cent
+          }
+
+
+indice dev pos: CORCHETEABIERTO pos=expresion_entera CORCHETECERRADO;
+
+condicional[cent_ext] dev cent_nuevo:       // Decisión 3.2
+             SI PARENTESISABIERTO v=condicion PARENTESISCERRADO ENTONCES
+                {
+                 si cent_ext==SI INTERPRETAR entonces
+                    si v==true entonces
+                        cent_condicion=SI INTEPRETAR
+                    sino
+                        cent_condicion=NO INTERPRETAR
+                    fsi
+                 sino
+                    cent_condicion=NO INTERPRETAR
+                 fsi
+                }
+                  lista_instrs[cent_condicion]
+             FINSI;
+             {cent_nuevo=cent_ext}
+
+impresion[cent] dev cent_nuevo:
+    MOSTRAR PARENTESISABIERTO vs=vars PARENTESISCERRADO PUNTOYCOMA ;   // Decisión 3.3
+        { si cent==SI INTERPRETAR entonces
+            imprimir valores de las variables en vs por pantalla consultando memoria
+          fsi
+          cent_nuevo=cent
+        }
+
+condicion dev v:
+    v1=expresion_entera MAYOR v2=expresion_entera {v es cierto si v1 es mayor que v2; sino v es falso}        #Mayor
+   | v1=expresion_entera MENOR v2=expresion_entera {v es cierto si v1 es menos que v2; sino v es falso}          #Menor
+
+expresion dev v: v=expresion_entera | v=expresion_lista;
+
+expresion_entera dev v: v1=expresion_entera MAS v2=expresion_entera {v=v1+v2}   #Mas
+      | v1=expresion_entera MENOS v2=expresion_entera {v=v1-v2} #Menos
+      | IDENT {v= consultar valor de IDENT en memoria_variables}  #Var
+      | NUM  {v= interpretar NUM}            #Num
+      | IDENT CORCHETEABIERTO pos=expresion_entera CORCHETECERRADO
+           s {v=selecciona el elemento de IDENT en memoria correspondiente a la posición pos} #ElemLista
+
+expresion_lista dev v:
+    CORCHETEABIERTO (sec_valores=expresiones)? CORCHETECERRADO
+            {valor=lista con sec_valores como elementos}
+
+expresiones dev sec_valores: v=expresion (COMA sec=expresiones)?
+    {añadir v al inicio de la lista sec_valores y detrás todos los elementos de sec};

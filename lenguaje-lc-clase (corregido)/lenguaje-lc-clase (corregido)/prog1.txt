@@ -1,0 +1,30 @@
+PROGRAMA
+VARIABLES
+   x,y,z,q;
+INSTRUCCIONES
+   si (z > 0) entonces
+      x = 1;
+      y = 2;
+   fsi
+   leer(x);
+   si (x > y) entonces
+      si (y < 7) entonces
+         y = z+1;
+         z = 2;
+      sino
+         y = x;
+         z = 1;
+      fsi
+      z = 12;
+   sino
+      z = y+1;
+      y = 2;
+   fsi
+   y = z;
+   si (y==0) entonces
+      y = 4;
+   fsi
+   y = q;
+   si (y==0) entonces
+      y = 4;
+   fsi

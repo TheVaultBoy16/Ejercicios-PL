@@ -1,0 +1,57 @@
+Decisiones:
+
+1) Una memoria que almacene las variables IDENT con su valor, las variables se inicializaran a 0.
+        IDENT  |  VALOR
+          x         3
+
+
+2) Interpretacion de instrucciones:
+    2.1) DEF: Actualiza en memoria el valor de la variable y generar su codigo.
+    2.2) EVAL: Consultar en memoria el valor de la varibale, generar su codigo e imprimirlo por pantalla.
+
+3) Detectar y evitar asignaciones ciclicas: Hay que evitarlas, puesto que son indefinidas y no se interpretan. (cent?), Generar codigo para ambas situaciones
+
+Gramatica Atribuida.
+--------------------------------------------------------
+abrir_fichero()
+cerrar_fichero()
+escrbir()
+escribir_def()
+escrbir_eval()
+(global) memoria
+
+programa :{abrir_fichero()
+            generar código de abrir programa}
+             variables instrucciones EOF
+             {cerrar_fichero()}  #Prog ;
+
+variables: VARIABLES {escribir("VARIABLES"\n)} vs=idents{escribir (vs)} PyC  {escribir(";")}        #Vars ;
+
+idents dev codigo :    VAR COMA vs2=idents              #Ids {añadir en memoria VAR y todo vs2
+                                                                    codigo= "VAR ,"+vs2
+                                                              }
+          | VAR                          #Id {añadir VAR en memoria codigo+="VAR"}
+          ;
+
+instrucciones : INSTRUCCIONES {escribir("INSTRUCCIONES"\n)} (definicion[cent]|evaluacion[cent])*  #Instrs ;
+
+definicion[cent] dev cent_nuevo : VAR DEF v=expresion PyC {escribir_def(VAR,v)}        #Def ;{ si v=VAR entonces:
+                                                                               cent_nuevo=true // o actualizar en memoria con valor INDEF o null
+                                                                            sino:
+                                                                               actualizar en memoria la variable VAR con valor v
+                                                                            fsi}
+
+evaluacion[cent] : EVAL VAR PyC                    #Ev ;{si cent==TRUE entonces:
+                                                           imprimir por pantalla b---> indef
+                                                         sino:
+                                                           escribir_eval(VAR)
+                                                         }
+
+expresion dev v : PA expresion PC                  #ParExpr
+          | MENOS expresion                  #UnarioMenosExpr
+          | expresion POR expresion          #PorExpr
+          | expresion MAS expresion          #MasExpr
+          | expresion MENOS expresion        #MenosExpr
+          | NUMERO                           #NumExpr
+          | VAR                              #IdExpr
+          ;

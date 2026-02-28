@@ -1,0 +1,6 @@
+VARIABLES x,y,z;
+INSTRUCCIONES
+x=1;
+y=2*(x+7);
+z=1/(z()+x);
+x=z;

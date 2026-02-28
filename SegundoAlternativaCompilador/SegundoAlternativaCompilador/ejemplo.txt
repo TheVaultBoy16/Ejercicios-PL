@@ -1,0 +1,15 @@
+PROGRAMA
+
+VARIABLES
+LIST l1,l2;
+INT i,j;
+
+INSTRUCCIONES
+i = 5;
+j = 7+i;
+mostrar(i,j);
+l1 = [3,4,5];
+l2 = [6,7,8];
+mostrar(l1,l2);
+
+

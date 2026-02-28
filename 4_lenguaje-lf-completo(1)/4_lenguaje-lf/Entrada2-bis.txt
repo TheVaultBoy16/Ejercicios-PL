@@ -1,0 +1,18 @@
+VARIABLES  x, y, z, a, b;
+
+STATEMENTS
+   
+   y DEF 1;
+   a DEF -1;
+   b DEF (a+1);
+   EVAL b;            //{b}->{a}->{}
+   a DEF 2+x-y;
+   z DEF b+2;
+   EVAL b;            //{b}->{a}->{x,y}->{}
+   EVAL z;            //{z}->{b}->{a}->{x,y}->{}      x=0;y=1;a=2+x-y;b=(a+1);z=b+2;System.out.println(z);
+   z DEF 2*y;
+   EVAL a;            //{a}->{x,y}->{}
+   
+   
+   
+      

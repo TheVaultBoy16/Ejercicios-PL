@@ -1,0 +1,129 @@
+OBJETIVO
+--------
+Construir un intérprete para el lenguaje calcprog (ver problema)
+
+DECISIONES DE DISEÑO
+--------------------
+(1) Dado que el programa calcprog se interpreta secuencialmente, se necesita una
+memoria para almacenar el valor de cada variable y la definición de cada función.
+
+memoria de variables: El único tipo de datos de calcprog es el tipo entero. Las
+variables toman valores enteros.
+
+     nombre variable  |   valor variable
+     -----------------------------------
+         a            |        2
+                     ...
+
+memoria de funciones:
+
+     nombre funcion   |   parametro funcion   |   cuerpo funcion
+     ---------------------------------------------------
+         f            |        a              |  10 * a;
+         g            |        x              |  10*f(x) + a;
+
+(2) La interpretación de las expresiones no altera ninguna memoria.
+Las asignaciones alteran la memoria de las variables y las declaraciones
+de funciones alteran la memoria de funciones.
+
+(3) Interpretar expresión.
+ ¿Cómo distinguir la interpretación de una expresión del programa de la expresión correspondiente a
+  una llamada a una función?  En la primera no hay parámetros pero en la segunda sí.
+
+La interpretación de una expresión sin parámetros se define de la siguiente forma:
+
+expresion dev r: PARENTESISABIERTO r=expresion PARENTESISCERRADO
+          | MENOS v=expresion {r=-v}
+          | v1=expresion POR v2=expresion {r=v1*v2}
+          | v1=expresion MAS v2=expresion {r=v1+v2}
+          | v1=expresion MENOS v2=expresion {r=v1-v2}
+          | NUMERO {r=NUMERO}
+          | IDENT  {r=consultar valor de IDENT en memoria de variables}
+          | IDENT PARENTESISABIERTO v=expresion PARENTESISCERRADO
+            { (parametro, cuerpo)=consultar la funcion IDENT en la memoria de funciones
+              r = interpretar la expresion resultante de sustituir parametro por valor v en cuerpo}
+
+La interpretación de una expresión con parámetros se define de la siguiente forma:
+
+expresion[parametro, valor] dev r:
+            PARENTESISABIERTO r=expresion[parametro, valor] PARENTESISCERRADO
+          | MENOS v=expresion[parametro, valor] { r = -v }
+          | v1=expresion[parametro, valor] POR v2=expresion[parametro, valor] { r = v1 * v2 }
+          | v1=expresion[parametro, valor] MAS v2=expresion[parametro, valor] { r = v1 + v2 }
+          | v1=expresion[parametro, valor] MENOS v2=expresion[parametro, valor] { r = v1 - v2 }
+          | NUMERO {r=NUMERO}
+          | IDENT  {si parametro es IDENT entonces r = valor
+                    sino r = consultar el valor de IDENT en memoria de variables
+                    fsi}
+          | IDENT PARENTESISABIERTO v=expresion[parametro, valor] PARENTESISCERRADO
+            { (parametro, cuerpo)=consultar la funcion IDENT en la memoria de funciones
+              r = interpretar la expresion resultante de sustituir parametro por valor v en cuerpo}
+
+
+Ambas interpretaciones se pueden fusionar añadiendo un centinela para seleccionar un caso o el otro:
+
+expresion[centinela, parametro, valor] dev r:
+            PARENTESISABIERTO r=expresion[centinela, parametro, valor] PARENTESISCERRADO
+          | MENOS v=expresion[centinela, parametro, valor] { r = -v }
+          | v1=expresion[centinela, parametro, valor] POR v2=expresion[centinela, parametro, valor]
+              { r = v1 * v2 }
+          | v1=expresion[centinela, parametro, valor] MAS v2=expresion[centinela, parametro, valor]
+              { r = v1 + v2 }
+          | v1=expresion[centinela, parametro, valor] MENOS v2=expresion[centinela, parametro, valor]
+              { r = v1 - v2 }
+          | NUMERO {r=NUMERO}
+          | IDENT  {si centinela = interpretando llamada a funcion entonces
+                       si parametro es IDENT entonces
+                          r = valor
+                       sino
+                          r = consultar el valor de IDENT en memoria de variables
+                       fsi
+                    sino
+                       r = consultar el valor de IDENT en memoria de variables
+                    fsi}
+          | IDENT PARENTESISABIERTO v=expresion[centinela, parametro, valor] PARENTESISCERRADO
+            { (parametro, cuerpo)=consultar la funcion IDENT en la memoria de funciones
+              r = interpretar la expresion resultante de sustituir parametro por valor v en cuerpo}
+
+
+GRAMATICA ATRIBUIDA
+-------------------
+programa : (orden PUNTOYCOMA)*  ;
+orden: r=expresion[no llamada a funcion, nada, nada] {mostrar mensaje correspondiente}
+     | asignacion
+     | funcion
+     ;
+asignacion :  IDENT ASIG r=expresion[no llamada a funcion,nada,nada]
+              {actualizar almacen de variables con un valor r para IDENT
+               mostrar mensaje correspondiente};
+
+funcion : a:IDENT PARENTESISABIERTO b:IDENT PARENTESISCERRADO ASIG r=expresion[no llamada a funcion,nada,nada]
+          {actualizar almacen de funciones con una funcion a:IDENT
+           con parametro b:IDENT y cuerpo expresion
+           mostrar mensaje correspondiente };
+
+expresion[centinela, parametro, valor] dev r:
+            PARENTESISABIERTO r=expresion[centinela, parametro, valor] PARENTESISCERRADO
+          | MENOS v=expresion[centinela, parametro, valor] { r = -v }
+          | v1=expresion[centinela, parametro, valor] POR v2=expresion[centinela, parametro, valor]
+              { r = v1 * v2 }
+          | v1=expresion[centinela, parametro, valor] MAS v2=expresion[centinela, parametro, valor]
+              { r = v1 + v2 }
+          | v1=expresion[centinela, parametro, valor] MENOS v2=expresion[centinela, parametro, valor]
+              { r = v1 - v2 }
+          | NUMERO {r=NUMERO}
+          | IDENT  {si centinela = llamada a funcion entonces
+                       si parametro es IDENT entonces
+                          r = valor
+                       sino
+                          r = consultar el valor de IDENT en memoria de variables
+                       fsi
+                    sino
+                          r = consultar el valor de IDENT en memoria de variables
+                    fsi}
+          | IDENT PARENTESISABIERTO v=expresion[centinela, parametro, valor] PARENTESISCERRADO
+            { (parametro, cuerpo)=consultar la funcion IDENT en la memoria de funciones
+              r = interpretar la expresion resultante de sustituir parametro por valor v en cuerpo}
+
+
+

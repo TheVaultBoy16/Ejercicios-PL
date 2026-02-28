@@ -1,0 +1,11 @@
+
+
+VARIABLES
+
+   Integer i,j;
+   Boolean b;
+
+
+ASIGNACIONES
+   i=b;
+

@@ -1,0 +1,257 @@
+SEGUNDO PARCIAL AÑO PASAO:
+
+INTERPERETE:
+---------------------------------
+
+Objetivo: Construir un Intérprete para el lenguaje LCINT
+
+Decisiones:
+1) Una memoria para almacenar las variables de tipo entero (ident y valor) y otra para almacenar las variables de tipo lista(ident y valor), estas se inicializan con valor 0 y lista_vacia respectivamente.
+
+                IDENT | VALOR
+                  x       3
+
+                IDENT | VALOR
+                  l1    [3,4,5]
+
+2) Un centinela que indique si se interpreta (true) o no (false) un bloque del programa, este se propaga de los bloques externos a los internos pero no al reves. Con la condicion que de empiece la primera instruccion valiendo true.
+
+3) Interpretacion de instrucciones:
+       3.1) Asignacion: actualizar en memoria de variables o memoria de listas los valores correspondientes.
+       3.2) Condicional: calcular recursivamente el valor de la condicion (si se cumple) y en base a eso interpretar o no las instrucciones de dentro del condicional.
+       3.3) Impresion: consultar en memoria los valores de las variables e imprimirlos por pantalla.
+
+
+Gramatica atribuida:
+-----------------------------------------------------------------------
+(global)
+memoria_enteros
+memoria_lista
+
+programa: PROGRAMA variables instrucciones;
+
+variables: VARIABLES (decl_vars)*;
+
+tipo dev t: t=LIST | t=INT;
+
+decl_vars : t=tipo vs=vars[cent2] PUNTOYCOMA;{ si t==INT entonces:
+                                            almacenar vs en memoria_enteros con valor 0
+                                            cent2=true
+                                        sino:
+                                            almacenar vs en memoria_lista con valor lista_vacia
+                                            cent2=false
+                                        fsi
+                                        }
+
+vars[cent2] dev vs,cent2 : IDENT COMA vs2=vars {almacenar IDENT y el contenido de vs2 en vs}
+| IDENT {almacenar IDENT en vs}
+;
+
+instrucciones : INSTRUCCIONES{cent=true} (lista_instrs[cent])?;
+
+lista_instrs[cent]: cent_nuevo=instruccion[cent] (lista_instrs[cent_nuevo])?;
+
+instruccion[cent] dev cent_nuevo: cent_nuevo=asignacion[cent]
+| cent_nuevo=condicional[cent]
+| cent_nuevo=impresion[cent]
+;
+
+asignacion[cent] dev cent_nuevo: IDENT (pos=indice)? ASIG v=expresion PUNTOYCOMA; { si cent==TRUE entonces:
+                                                                                        si existe pos entonces:
+                                                                                            actualizar en memoria_lista la lista IDENT con los valores de v
+                                                                                        sino:
+                                                                                            actualizar en memoria_enteros el valor de IDENT con v
+                                                                                        fsi
+                                                                                    fsi
+                                                                                    cent_nuevo=cent
+                                                                                    }
+
+indice dev pos: CORCHETEABIERTO v=expresion_entera CORCHETECERRADO; {v=pos}
+
+condicional[cent] dev cent_nuevo: SI PARENTESISABIERTO v=condicion PARENTESISCERRADO ENTONCES {si cent==TRUE entonces:
+                                                                                                   si v==TRUE entonces:
+                                                                                                        cent_si=TRUE
+                                                                                                   sino:
+                                                                                                        cent_si=FALSE
+                                                                                                   fsi
+                                                                                                 sino:
+                                                                                                    cent_si=FALSE
+                                                                                                fsi
+                                                                                               }
+lista_instrs[cent_si]
+FINSI
+{cent_nuevo=cent}
+;
+
+condicion dev v: r1=expresion_entera MAYOR r2=expresion_entera {v=r1>r2}
+| r1=expresion_entera MENOR r2=expresion_entera {v=r1<r2}
+;
+
+impresion[cent,cent2] dev cent_nuevo: MOSTRAR PARENTESISABIERTO vs=vars[cent2] PARENTESISCERRADO PUNTOYCOMA; {si cent==TRUE entonces:
+                                                                                                                   si cent2==TRUE: //entero
+                                                                                                                      consultar en memoria_enteros los valores de vs e imprimirlos por pantalla
+                                                                                                                   sino:
+                                                                                                                       consultar en memoria_listas los valores de vs e imprimirlos por pantalla
+                                                                                                                   fsi
+                                                                                                               fsi
+                                                                                                               cent_nuevo=cent
+                                                                                                              }
+
+
+expresion dev v: v=expresion_entera | v=expresion_lista;
+
+expresion_entera dev v: r1=expresion_entera MAS r2=expresion_entera #Mas {v=r1+r2}
+| expresion_entera MENOS expresion_entera #Menos
+| IDENT #Var
+| NUM #Num
+| IDENT CORCHETEABIERTO v=expresion_entera CORCHETECERRADO #ElemLista
+;
+
+expresion_lista dev v: CORCHETEABIERTO (elem=expresiones)? CORCHETECERRADO; {v= [elem]}
+
+expresiones dev elem: cj=expresion_entera (COMA cj2=expresiones)?; { si existe cj2:
+                                                                        añadir a elem las expresiones de cj y cj2;
+                                                                     sino:
+                                                                        añadir a elem las expresiones de cj;
+                                                                     }
+
+Implementacion:
+-----------------------------------------------------------------------------------
+
+public Object asignacion (Anasint.  ctx,Boolean cent){
+        Integer pos=visitIndice(Anasint.visitIndice ctx);
+        if(cent){
+            if(pos!=null){
+                memoria_lista.put(ctx.IDENT.getText(),visitExpresionLista(Anasint.alsdhasd ctx));
+            }else{
+                memoria_variables.put(ctx.IDENT.getText(),visitExpresionEntera(Anasint.alsdhasd ctx));
+            }
+        }
+        Boolean cent_nuevo=cent;
+        return cent_nuevo;
+}
+
+public Object condicional (Anaisnt. ctx,Boolean cent){
+    Boolean condicion= visitCondicion(Anasint.askdjhasd ctx);
+    Boolean cent_si;
+    if(cent){
+        if(condicion){
+            cent_si=true;
+        }else{
+            cent_si=false;
+        }
+    }else{
+        cent_si=false;
+    }
+    visitListaInstrucciones(ctx.asdasd,cent_si);
+    Boolean cent_nuevo=cent;
+    return cent_nuevo;
+}
+
+
+
+
+COMPILADOR:
+...................................................................................
+
+Objetivo: Diseñar un compilador para el lenguaje LCINT-S
+
+Decisiones:
+
+1) Definir esquema de traduccion de la clase:
+    public class Programa {
+        public static void main (String[] args){
+                //generar codgigo de declaracion de variables
+                // generar codigo de instrcciones //codigo de funciones van fuera del main
+        }
+    }
+
+2) Definir esquema de traduccion de codigo de declaracion de variables:
+    2.1) Variables Enteras:
+        INT i,j; -> Integer i=0,j=0;
+    2.2) Variables Lista:
+        LIST l1 -> List<Integer> l1= new ArrayList<Integer>();
+
+3) Una memoria que almacene el identificador y los valores de las variables.
+            IDENT  | TIPO
+              x       entero
+              l1      lista
+
+3) Definir esquema de tarduccion de instrucciones:
+    3.1) Asignacion:
+        3.1.1) Variable entera, consulto en memoria el valor a asignar.
+                i = 5; -> i=5;
+        3.1.2) Variable lista, consulto en memoria los valores a añadir.
+                l1 = [3,4,5]; -> l1= new ArrayList<Integer>();
+                                 l1.add(3); l1.add(4) ; l1.add(5);
+    3.2) Mostrar:
+            mostrar(l1,l2); -> System.out.print(l1+","+l2);
+
+
+Gramatica Atribuida:
+-------------------------------------------------------------------------------------------
+(global)
+fichero
+abrir_fichero(fichero)
+cerrar_fichero(fichero)
+escrbir(codigo)
+memoria
+
+programa: {abrir_fichero(fichero)} PROGRAMA {escrbir("public class Programa {\n")
+                                             escribir("public static void main (String[] args){\n")    }
+     variables instrucciones EOF {escribir("}")
+                                  escribir("}")} {cerrar_fichero(fichero)};
+
+variables: VARIABLES (decl_vars)*;
+
+tipo: LIST | INT;
+
+decl_vars: t=tipo cod=vars PUNTOYCOMA; { si t==LIST entonces:
+                                            para c en cod hacer:
+                                                almacenar en memoria c con tipo t
+                                                escribir("List<Integer>"+c+"= new ArrayList<Integer>();\n")
+                                            fpara
+                                         sino:
+                                            escribir("Integer")
+                                            para c en cod hacer:
+                                                almacenar en memoria c con tipo t
+                                                escribir("Integer"+c+"=0;\n")
+                                            fpara
+                                         fsi
+                                         }
+
+
+vars dev cod: IDENT COMA cod2=vars { añadir IDENT y cod2 a cod}
+| IDENT { añadir IDENT  cod}
+;
+
+instrucciones: INSTRUCCIONES (lista_instrs)?;
+
+lista_instrs: instruccion (lista_instrs)?;
+
+instruccion: asignacion | impresion;
+
+asignacion: IDENT ASIG v=expresion PUNTOYCOMA;   { t=consulto en memoria el tipo de IDENT
+                                                    si t== entero:
+                                                        escrbir(IDENT+"="+v+";\n")
+                                                    sino:
+                                                         escribir(IDENT+"= new ArrayList<Integer>();\n")
+                                                         para n en v hacer:
+                                                            escribir(IDENT+".add(" + n +");\n")
+                                                         fpara
+
+                                                }
+
+impresion: MOSTRAR PARENTESISABIERTO vs=vars PARENTESISCERRADO PUNTOYCOMA; {escribir("System.out.print("+vs+");\n"}
+
+expresion dev v: v=expresion_entera | v=expresion_lista;
+
+expresion_entera dev v: r1=expresion_entera MAS r2=expresion_entera #Mas {v= escrbir(r1+"+"+r2)}
+| expresion_entera MENOS expresion_entera #Menos
+| IDENT #Var
+| NUM #Num
+;
+
+expresion_lista: CORCHETEABIERTO (expresiones)? CORCHETECERRADO;
+
+expresiones: expresion (COMA expresiones)?;

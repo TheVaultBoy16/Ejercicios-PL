@@ -1,0 +1,140 @@
+DISEÑO
+------
+OBJETIVO
+
+Construir un intèrprete del lenguaje LF
+
+DECISIONES
+
+(1) Cada localización del programa tiene un conjunto de definiciones asociado.
+    almacen_definiciones = conjunto de definiciones.
+    
+    VARIABLES  x, y, z, a, b;
+    INSTRUCCIONES   
+       a DEF -1;    almacen_definiciones=[(x,0),(y,0),(z,0),(a,-1),(b,0)]
+       b DEF (a+1); almacen_definiciones=[(x,0),(y,0),(z,0),(a,-1),(b,(a+1))]
+       EVAL b;      almacen_definiciones=[(x,0),(y,0),(z,0),(a,-1),(b,(a+1))]
+       a DEF 2;     almacen_definiciones=[(x,0),(y,0),(z,0),(a,2),(b,(a+1))]
+       EVAL b;      almacen_definiciones=[(x,0),(y,0),(z,0),(a,2),(b,(a+1))]
+       b DEF b + 1; almacen_definiciones=[(x,0),(y,0),(z,0),(a,2),(b,b+1)]
+       z DEF 2*y;   almacen_definiciones=[(x,0),(y,0),(z,2*y),(a,2),(b,b+1)]
+       EVAL z;      almacen_definiciones=[(x,0),(y,0),(z,2*y),(a,2),(b,b+1)]
+       EVAL b;      almacen_definiciones=[(x,0),(y,0),(z,2*y),(a,2),(b,b+1)]
+       
+(2) Interpretar(programa) = interpretar secuencialmente sus
+    instrucciones.
+    
+    (a) Interpretar(definicion) = actualizar almacen_definiciones con definicion.
+
+        variables: VARIABLES idents PyC
+        idents :    VAR COMA idents  {actualizar almacen_definiciones con una definicion
+                                      por defecto para VAR}
+                  | VAR      {actualizar almacen_definiciones con una definicion
+                              por defecto para VAR}
+                  ;
+
+             
+        definicion : VAR DEF expresion PyC
+            {actualizar almacen_definiciones de VAR con expresion}
+    
+    
+    (b) Interpretar(evaluacion) = calcular el valor de la variable
+              según la semántica de LF e imprimirlo por pantalla. 
+              La semántica de la instrucción de evaluacion es 
+              la siguiente: 
+                
+        evaluacion : EVAL VAR PyC
+   	    {
+   	       si (existe ciclicidad en la definición de VAR) entonces
+   	          imprimir mensaje indicando que VAR tiene evaluación indefinida
+   	       si no
+   	          valor = evaluar VAR
+   	          imprimir_mensaje indicando el valor de VAR
+   	     }
+   	 
+   	 Ejemplo de evaluación:
+   	
+   	 EVAL b;      almacen_definiciones=[(x,0),(y,0),(z,0),(a,-1),(b,(a+1))]
+   	
+   	 (a) La variable b no es indefinida
+   	     Su definición en el estado es (a+1)
+   	
+   	 (b) expandir la definición de variable a en (a+1)
+   	     produce (-1+1)
+   	     reducir (-1+1) produce 0
+   	     se imprimirá por pantalla valor 0 para b
+   	       
+   	
+   	
+   	Diseño de "testar la existencia de ciclicidad en la definición de una variable v"
+   	   
+   	   test_ciclicidad(v) devuelve (CICLO/NO CICLO)
+   	      d = consultar definición de v en el almacen_definiciones
+   	      S = extraer el conjunto de variables en d
+   	      si S es vacio entonces
+   	         devolver NO CICLO
+   	      si no   
+   	         devolver ciclo([v],S)
+   	   
+   	   
+   	   ciclo(V,S) devuelve (CICLO/NO CICLO)
+   	      si algún elemento en S ocurre en V entonces
+   	         devolver CICLO
+   	      si no
+   	         para cada variable z en S
+   	            d = consultar definición de z en el almacen_definiciones
+   	            K = extraer el conjunto de variables en d
+   	            si (ciclo([V,z],K)=CICLO) entonces 
+   	               devolver CICLO
+   	      fsi
+   	      devolver NO CICLO
+
+   	   
+   	Diseño de "evaluar una variable v"
+       
+    evaluar(expresión) es un entero
+       (base) si la expresión es NUMERO                             interpretar NUMERO como entero
+       (recursivo) si expresión es VAR                              evaluar(expresión almacenada en almacen_definiciones para VAR)
+       (recursivo) si expresión es PA expresion PC                  evaluar(expresion)
+       (recursivo) si expresión es MENOS expresion                  -1 * evaluar(expresion)
+       (recursivo) si expresión es a:expresion POR b:expresion      evaluar(a:expresion) * evaluar(b:expresion)
+       (recursivo) si expresión es a:expresion MAS b:expresion      evaluar(a:expresion) + evaluar(b:expresion)
+       (recursivo) si expresión es a:expresion MENOS b:expresion    evaluar(a:expresion) - evaluar(b:expresion)
+
+
+   	   	           
+   	GRAMÁTICA ATRIBUIDA:
+   	--------------------
+    almacen_definiciones (global)
+    test_ciclicidad(v) devuelve (CICLO/NO CICLO) (global)
+    evaluar(expresión) es un entero (global)
+                             
+    programa : variables instrucciones EOF
+
+    variables: VARIABLES idents PyC
+
+    idents :    VAR COMA idents   {actualizar almacen_definiciones con una definicion por defecto para VAR}
+              | VAR               {actualizar almacen_definiciones con una definicion por defecto para VAR}
+              ;
+                                          
+    instrucciones : INSTRUCCIONES (definicion|evaluacion)*
+                                         
+    definicion : VAR DEF expresion PyC
+       {actualizar almacen_definiciones de VAR con expresion}
+           
+    evaluacion : EVAL VAR PyC
+       {
+   	       si (test_ciclicidad(VAR)=CICLO) entonces
+   	          imprimir mensaje indicando que VAR tiene evaluación indefinida
+   	       si no
+   	          valor = evaluar(VAR)
+   	          imprimir_mensaje indicando el valor de VAR
+   	   }
+         
+expresion : PA expresion PC
+          | MENOS expresion
+          | expresion POR expresion
+          | expresion MAS expresion
+          | expresion MENOS expresion
+          | NUMERO
+          | VAR

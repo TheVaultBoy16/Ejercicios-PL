@@ -1,0 +1,42 @@
+Objetivo:
+
+Decisiones:
+        1) Declarar una memoria que almacene las variables declaradas en un bloque, esta sera una pila que almacene los bloques 1 a 1
+        2) Calcular las variables no declaradas o fuera de bloque en asiganciones
+        3) Detectar expresiones que contengan variabels no declaradas o fuera de bloque
+
+programa: bloque EOF ;
+
+bloque: BLOQUE memoria=variables {apilar memoria variables} instrucciones {desapilar memoria de variables} FBLOQUE ;
+
+variables dev memoria : aux=vars PyC ;
+
+vars dev vs: VAR COMA vs=vars {alamcenar en memoria VAR y todas las variables contenidas en vs}
+| VAR
+;
+
+instrucciones: (asignacion | bloque)* ;
+
+asignacion dev r: VAR ASIG r=expr PyC ; {si VAR no se encuentra en la pila de memoria_varibales entonces:
+                                            r= error
+                                         sino
+                                            sigo mirando con r
+                                         fsi}
+
+expr dev r: r=expr1 (MAS|MENOS) expr
+| expr1
+;
+
+expr1 dev r: r=expr2 (POR|DIV) expr1
+| expr2
+;
+
+expr2 dev r: NUMERO #NumExpr {r=correcto (declarada)}
+
+| VAR #VarExpr {{si VAR no se encuentra en la pila de memoria_varibales entonces:
+                                                            r= error
+                                                         sino
+                                                            sigo mirando con r
+                                                         fsi}
+| PA r=expr PC #ParExpr
+;

@@ -1,0 +1,108 @@
+Obejtivo: construir un compilador para el programa lc.
+
+Decisiones:
+1) Una memoria que almacene las variables del programa con su valor (estados).
+[x=0,y=0,z=0]
+Se va a actualizando cada vez que pasa cualquier cosa.
+
+2) Un cent que indique si algo se puede skipear (false) o no (true)
+
+3) Inicializacion de las variables -> a 0
+
+4) Instrucciones:
+
+4.1) Asignacion: Actualizar en memoria el valord e la variables
+4.2) Condicional: askhdsa
+4.3) Leer : actulizar en memoria el valor de una variable conforme lo que introduzca el usuario.
+
+5) Un cent que indique si una variable tiene valor desconocido o no, lo tiene si es avariable s afectada por la instruccioon leer
+En caso de que sea desconocido:
+5.1) Se evaluan las 2 condiciones en los condiionales
+5.2) En el momento en el que haya una asignacion se cambia (?)
+
+6) Esquema de traduccion -> escribir en el fichero todo literal cuando haya que escribir que sera cuando se interreten las coza.
+
+
+Gramatica Atribuida:
+----------------------------------------------------------------
+(global)
+memoria_estados
+abrir_fichero()
+cerrar_fichero()
+escribir()
+escribir_asignacion()
+escribir_condicional()
+escrbir_expresion()
+
+
+programa : PROGRAMA{abrir_fichero()
+                    escribir("PROGRAMA"\n)}
+
+                    variables instrucciones EOF {cerrar_fichero()} ;
+
+variables : VARIABLES{escribir("VARIABLES"\n)} vs=lista_vars PUNTOYCOMA; {añadir vs a memoria con valor 0
+                                                                           para v en vs hacer:
+                                                                             si v no es la ultima entonces:
+                                                                                escribir(v+",")
+                                                                             sino:
+                                                                                escribir(v+";")
+                                                                             fsi
+                                                                           fpara
+                                                                          }
+
+
+lista_vars dev vs : IDENT COMA vs2=lista_vars #Vars {añadir IDENT y vs2 a vs}
+| IDENT #Var {añadir IDENT a vs}
+;
+
+instrucciones : INSTRUCCIONES{escribir("INSTRUCCIONES"\n)} {cent=true} (lista_instrs[cent])? ;
+
+lista_instrs[cent] : cent_nuevo=instruccion[cent] (lista_instrs[cent_nuevo])? ;
+
+instruccion[cent] dev cent_nuevo : cent_nuevo=asignacion[cent]
+| cent_nuevo=condicional[cent]
+| cent_nuevo=leer[cent]
+;
+
+asignacion[cent] dev cent_nuevo : IDENT ASIG v=expr PUNTOYCOMA; {si cent==true entonces:
+                                                                    actualizr en memoria el valor de IDENT por v
+                                                                    escribir_asignacion(IDENT,v)
+                                                                 }
+
+condicional[cent] dev cent_nuevo : SI PARENTESISABIERTO v=condicion PARENTESISCERRADO ENTONCES {si cent=true entonces:  // v {true,false,desconocida}
+                                                                                                   si v==true entonces:
+                                                                                                    cent_si=true
+                                                                                                    cent_sino=false
+                                                                                                   sino si v==false entonces:
+                                                                                                        cent_si=false
+                                                                                                        cent_sino=true
+                                                                                                   sino:
+                                                                                                        cent_si=true
+                                                                                                        cent_sino=true
+                                                                                                   fsi
+                                                                                                sino:
+                                                                                                    cent_si=false
+                                                                                                    cent_sino=false
+                                                                                                fsi
+
+
+lista_instrs (alternativa)?
+FINSI;
+
+alternativa : SINO lista_instrs ;
+
+leer[cent] dev cent_nuevo : LEER PARENTESISABIERTO IDENT PARENTESISCERRADO PUNTOYCOMA ;
+
+condicion : expr MAYOR expr
+| expr MENOR expr
+| expr IGUAL expr
+| expr DISTINTO expr
+| expr MAYORIGUAL expr
+| expr MENORIGUAL expr;
+
+expr : expr MAS expr
+| expr MENOS expr
+| expr POR expr
+| IDENT
+| NUMERO
+| PARENTESISABIERTO expr PARENTESISCERRADO;

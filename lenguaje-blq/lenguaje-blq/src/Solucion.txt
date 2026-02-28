@@ -1,0 +1,82 @@
+// DISEÑO
+// Gramática atribuida: analizador semántico lenguaje blq
+
+// Objetivo: detectar uso de variables no declaradas en programas estructurados
+//           en bloques.
+//           Suponemos que las variables declaradas en los bloques externos son
+//           propagadas a los bloques internos pero no así para las variables
+//           declaradas en los bloques internos. Las variables declaradas en bloques
+//           internos solapan las variables procedentes del exterior con mismo nombre.
+
+// Decisiones:
+
+//    (1): (a) Hay que establecer una relación de inclusión (pila) entre
+//             bloques del programa para permitir la propagación de declaraciones de variables
+//             de bloque externos (o contenedores) a bloques internos (o contenidos).
+//         (b) Asociamos a cada bloque una memoria para almacenar sus variables declaradas.
+
+//    (2): (a) Para resolver el problema es necesario memorizar las variables declaradas en
+//             cada bloque.
+//         (b) Además, la memoria de un bloque debe contener las variables declaradas en bloques
+//             contenedores.
+
+//    (3): Los mensajes de error se emiten conforme se realiza el análisis de las asignaciones.
+
+
+//    Ejemplo:
+      relacion_de_inclusion_entre_bloques (pila vacía inicialmente)
+      BLOQUE  x,z;   memoria={x,z}
+                     apilar memoria en relacion_de_inclusion_entre_bloques
+                     (cima de relacion_de_inclusion_entre_bloques = {x,z})
+         x = 1;     
+         m = 2*(x+7); //error m
+         BLOQUE  m;  memoria=cima de relacion_de_inclusion_entre_bloques
+                     añadir m a memoria
+                     apilar memoria en relacion_de_inclusion_entre_bloques
+                     (cima de relacion_de_inclusion_entre_bloques = {x,z,m})
+            x = m+z; 
+            n = 3;   //error n
+         FBLOQUE     desapilar (la cima de) relacion_de_inclusion_entre_bloques
+                     (cima de relacion_de_inclusion_entre_bloques = {x,z})
+         z = m+1;    //error m
+         x = z+n+p;  //error n, p
+         r = x;      //error r
+      FBLOQUE        desapilar (la cima de) relacion_de_inclusion_entre_bloques
+
+// Reglas:
+
+(global) relacion_inclusion_entre_bloques  (1,a)
+
+programa: {inicializar relacion_inclusion_entre_bloques como pila vacía} bloque (1,a)
+
+bloque: BLOQUE memoria=variables
+        {apilar memoria en relacion_inclusion_entre_bloques} (1,a,b)
+           instrucciones FBLOQUE
+        {desapilar de relacion_inclusion_entre_bloques} (1,a)
+
+variables dev memoria:
+   {añadir a memoria las variables de la cima de relacion_de_inclusion_entre_bloques si hay cima} (2,b)
+        aux=vars
+   {añadir cada variable en aux a memoria} (2,a)
+        PyC
+
+vars dev memoria: VAR COMA aux=vars {añadir VAR y cada elemento en aux a memoria (2)}
+                | VAR               {añadir VAR a memoria (2)}
+         
+instrucciones: (asignacion | bloque)*
+             
+asignacion: VAR ASIG variables_no_declaradas=expr PyC
+         { añadir VAR a variables_no_declaradas si
+           VAR no ocurre  en la cima de relacion_de_inclusion_entre_bloques y
+           emitir mensaje de error si procede con la información contenida en
+           variables_no_declaradas (3)}
+
+//Cálculo de variables no declaradas en expresion
+expr devuelve variables_no_declaradas :
+      variables_no_declaradas1=expr (MAS|MENOS|POR|DIV) variables_no_declaradas2=expr
+      {variables_no_declaradas = union de variables_no_declaradas1 y variables_no_declaradas2}
+    | NUMERO
+    | VAR  {si (VAR no esta incluida en la cima de relacion_de_inclusion_entre_bloques) entonces
+               añadir VAR a variables_no_declaradas
+            fsi}
+    | PA variables_no_declaradas=expr PC

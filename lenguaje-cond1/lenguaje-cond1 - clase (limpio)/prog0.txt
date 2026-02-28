@@ -1,0 +1,15 @@
+PROGRAMA                                    
+   VARIABLES x,y;  // memoria=[(x,0),(y,0)]
+   INSTRUCCIONES
+      mostrar(x,y);  // mostrar x = 0 e y = 0   hay que interpretar
+      si (x>y) entonces // no hay interpretar
+         y = 0; // memoria=[(x,0),(y,0)]
+         si (y==x) entonces // no hay interpretar
+            x = 7; // memoria=[(x,0),(y,0)]
+            mostrar(x,y);  //no hay que interpretar
+         finsi
+      sino   // hay que interpretar
+         y = 1; // memoria=[(x,0),(y,1)]
+         mostrar(x,y);  // mostrar x = 0 e y = 1   hay que interpretar
+      finsi
+      mostrar(x,y); // mostrar x = 0 e y = 1   hay que interpretar

@@ -1,0 +1,127 @@
+OBJETIVO
+--------
+Construir un compilador para el lenguaje LCINT.
+
+
+DECISIONES
+----------
+(1) El programa LCINT se traduce como una clase java no instanciable con un método estático main().
+Se define el siguiente esquema de traducción:
+
+    import java.io.*;
+    public class _Programa
+    {
+       public static void main(String[] args) {
+          generar codigo para declaracion de variables
+          generar codigo para cada instrucción
+       }
+    }
+
+2)  Generar código Java para declaración de variables dependiendo del tipo de variable
+
+    VARIABLES
+    LIST l1,l2 ---> List<Integer> l1=new ArrayList<>();List<Integer> l2=new ArrayList<>();
+    INT i,j; ---> Integer i=0;Integer j=0;
+
+3) Generar código Java para las asignaciones dependiendo del tipo de variable.
+   Para ello, se puede comprobar de qué tipo es la expresión (entera o lista) o bien
+   tener una memoria que almacene el tipo de la variable cuando es declarada.
+     - Asignaciones a enteros:
+        j = 7+i; ----> j = 7+i;
+     - Asignaciones a listas por enumeración:
+        l1=[3,4,5]; ----> l1=new ArrayList<>();l1.add(3);l1.add(4);l1.add(5);
+
+4) Generar código Java de forma recursiva para las expresiones.
+    En el caso de una expresion_lista se generará una secuencia
+    de códigos generados para cada posición de la lista.
+
+5) Generar código Java para la orden de impresión.
+    mostrar(i,j); ----> System.out.println(i+","+j)
+
+
+
+GRAMÁTICA ATRIBUIDA
+-------------------
+
+(global) fichero
+
+abrir_fichero(fichero)
+cerrar_fichero(fichero)
+
+
+programa :
+        { abrir_fichero(fichero)
+            escribir en fichero "import java.io.*;"
+            escribir en fichero "public class _Programa{" }
+    PROGRAMA
+        {   escribir en fichero "public static void main(String[] args) {" }
+    variables instrucciones
+        {   escribir en fichero "}"
+        escribir en fichero "}"
+        cerrar_fichero(fichero)}
+
+
+variables : VARIABLES (decl_vars)*;
+
+tipo: LIST | INT | BOOL;
+
+
+decl_vars: t=tipo vs=vars PUNTOYCOMA
+    {   cod=""
+        para cada IDENT en vs
+            almacenar IDENT en memoria_variables con tipo t
+            si t==INT entonces
+                escribir en fichero: "Integer " + IDENT + "=0;"
+            sino
+                escribir en fichero: "List<Integer> " + IDENT + "=new ArrayList<>();"
+    };
+
+vars dev vs: IDENT COMA vs2=vars {añadir IDENT a vs y todos los elementos de vs2}
+     | IDENT {añadir IDENT a vs}
+     ;
+
+instrucciones : INSTRUCCIONES (lista_instrs)? ;
+
+lista_instrs : instruccion (lista_instrs)? ;
+
+instruccion : asignacion | impresion
+            ;
+
+asignacion : IDENT ASIG cod=expresion PUNTOYCOMA;
+    {   tipo=consultar en memoria_variables el tipo de IDENT
+        si tipo==INT:
+            escribir en fichero: IDENT + "=" + cod + ";"
+        sino:
+            escribir en fichero: IDENT + "=new ArrayList<>();"
+            para cada c en cod:
+                escribir en fichero: IDENT + ".add(" + c ");"
+    }
+
+impresion : MOSTRAR PARENTESISABIERTO vs=vars PARENTESISCERRADO PUNTOYCOMA;
+    {   txt="";
+        para cada IDENT en vs
+          txt=txt+VAR
+          si VAR no es la ultima entonces
+             txt=txt+"+\",\"+"
+          fsi
+        fpara
+        escribir en fichero: "System.out.println(" + txt + ");" ;
+
+    }
+
+expresion dev cod: cod=expresion_entera | cod=expresion_lista;
+
+expresion_entera dev cod: cod1=expresion_entera MAS cod2=expresion_entera    #Mas
+            {cod= cod1 + "+" + cod2}
+     | cod1=expresion_entera MENOS cod2=expresion_entera  #Menos
+            {cod= cod1 + "-" + cod2}
+     | IDENT              #Var
+            {cod=IDENT}
+     | NUM              #Num
+            {cod=NUMERO}
+     ;
+
+expresion_lista dev sec_cod:  CORCHETEABIERTO (sec_cod=expresiones)? CORCHETECERRADO
+
+expresiones dev sec_cod: cod=expresion (COMA sec=expresiones)?;
+    {añadir cod a sec_cod y todos los elementos de sec}

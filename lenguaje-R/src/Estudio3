@@ -1,0 +1,31 @@
+Objetivo:
+
+Decisiones:
+        1) Declarar una memoria que almacene el identificador del contexto junto con el identificador de las variables declaradas
+        2) Comprobar que no hay variables repetidas en el mismo contexto
+        3) Comprobar que la sentencia defecto no hace referncia a contexto inexixtente
+        4) Comprobar expresiones incorrectas (contexto inexistente o variable no declarada en conetxto)
+
+programa : contextos defecto expresiones EOF ;
+
+contextos : (contexto)+ ;
+
+contexto : CONTEXTO NUMERO asignaciones ;{ añadir NUMERO a memoria}
+
+asignaciones dev a : (a=asignacion)+ ;
+
+asignacion : VARIABLE ASIG NUMERO PUNTOYCOMA ;{añadir variable a memoria, comprobar si ya estaba antes de añadir y si ya lo estaba no añadir y devolver error}
+
+defecto : DEFECTO NUMERO ;
+
+expresiones : EXPRESIONES (expresion PUNTOYCOMA)* ;
+
+expresion : expresion1 ((MAS|MENOS) expresion)? ;
+
+expresion1 : expresion2 (POR expresion1)? ;
+
+expresion2 : VARIABLE LLAVEABIERTA NUMERO LLAVECERRADA #VarCtxt
+| VARIABLE #Var
+| NUMERO #Num
+| PARENTESISABIERTO expresion PARENTESISCERRADO #ParExp
+;

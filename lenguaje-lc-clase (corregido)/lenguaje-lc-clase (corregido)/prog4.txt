@@ -1,0 +1,30 @@
+PROGRAMA
+VARIABLES
+   x,y,z;
+INSTRUCCIONES  //c_intr=intr_si  c_escr=escr_si
+   //leer(x);
+   ...
+   si (x > 0) entonces
+      x = 1;
+      x = 9;
+      leer(y);
+      si (y==2) entonces
+        ...
+      sino
+        ...
+      fsi
+      ...
+   sino
+      x = 7;
+      y = 2;
+   fsi
+   si (x == 1) entonces
+      z = 10;
+   sino
+      z = 11;
+   fsi
+   si (y == 2) entonces
+      z = 10;
+   sino
+      z = 11;
+   fsi

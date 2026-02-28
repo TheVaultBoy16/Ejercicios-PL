@@ -1,0 +1,443 @@
+// RESUMEN VISTO EN CLASE 28 NOVIEMBRE 2023
+
+Concepto de estado (asociado al valor de las variables)
+Posibles valores de mis variables: valor numérico
+o desconocido (si ha habido una instrucción leer)
+
+1) Memoria:
+- Estructura: conjunto de posibles estados de mi programa
+- ¿Cuándo se actualiza la memoria?: asignación y leer
+- ¿Cuándo consultar memoria?:
+    Al calcular el valor de una expresión o de una condición
+
+2) Uso de centinelas para
+saber si intepretar o no una instrucción
+
+Desglosar como usar y actualizar ese centinela
+en cada tipo de instrucción
+
+instrucción: asignacion
+    | leer
+    | condicional
+
+En cada instrucción tengo que especificar:
+1) cómo actualizar la memoria (en caso de que proceda),
+2) cómo actualizar el centinela para las siguientes instrucciones
+3) Escribir en fichero resultante el código
+
+
+
+
+
+
+
+//DISENO
+//------
+
+//OBJETIVO: Optimizador para el lenguaje LC.
+//          LC es un lenguaje de programacion. El programa LC consta de declaraciones de
+//          variables enteras y secuencia de instrucciones. Las instrucciones en LC son de tres tipos:
+//          asignación, instruccion condicional y lectura del valor de variable. 
+
+//          La optimizacion del programa LC se basa en las siguientes restricciones:
+//               (1) Toda variable se considera inicializada a 0 tras su declaracion (estado inicial).
+//               (2) Las variables cambian sus valores en las asignaciones e instrucciones de lectura (cambio de estado).
+//               (3) La instrucción de lectura implica asignacion de valores desconocidos a las variables
+//                   en tiempo de optimización (estados indefinidos).
+//               (4) Las instrucciones condicionales en presencia de estados indefinidos
+//                   genera estados hipotéticos.
+//               (4) Las instrucciones condicionales en presencia de estados definidos
+//                   permite eliminar bloque de instrucciones.
+//
+//         La optimizacion debe generar un programa equivalente en el que se eliminan las instrucciones innecesarias.
+//         
+//Ejemplo:
+
+//PROGRAMA
+//VARIABLES
+//   x,y,z;      [(x=0, y=0, z=0)]  (estado inicial definido)
+//INSTRUCCIONES
+//   si (z > 0) entonces    z > 0 es falso (eliminar si)
+//      x = 1;
+//      y = 2;
+//   fsi
+//   leer(x);   [(x=desconocido, y=0, z=0)]  (estado indefinido)
+
+
+//   si (x > y) entonces        x>y es desconocido (mantener si y sino)
+//      si (y < 7) entonces     y<7 es cierto (eliminar sino)
+//         y=z+1; [(x=desconocido, y=1, z=0)]
+//         z = 2;
+//      sino  [(x=desconocido, y=0, z=0)]
+//         y = x;
+//         z = 1;
+            x=3
+//      fsi   [(x=desconocido, y=0, z=0)]
+//      z = 12;    [(x=3, y=1, z=12)]
+
+
+//   sino [(x=desconocido, y=0, z=0)]
+//      z=y+1;
+//      y = 2;     [(x=desconocido, y=2, z=1)]
+//   fsi
+//   ...    [(x=3, y=1, z=12), (x=desconocido, y=2, z=1)] (estado indefinido)
+//   si (y>z) entonces
+//   ...
+
+//   Código optimizado:
+//PROGRAMA
+//VARIABLES
+//   x,y,z;
+//INSTRUCCIONES
+//   leer(x);
+//   si (x > y) entonces
+//      y=z+1;
+//      z = 2;
+//      z = 12;
+//   sino
+//      z=y+1;
+//      y = 2;
+//   fsi
+
+
+//DECISIONES DE DISEÑO:
+
+//   DECISIÓN 1: Memorizar el valor de las variables en cada punto del programa.
+//               A esta memoria la llamaremos estado.
+//               El estado inicial estará constituido por las variables declaradas a cero.
+//               El estado del programa se actualizará debido al cambio de valor de las variables
+//               al procesar asignaciones y lecturas.
+//               Cada localización del programa tiene asociado un estado que refleja todos los
+//               posibles valores de las variables en ese punto.
+
+//   DECISIÓN 2: Cada bloque del programa se le asocia un centinela para indicar si sus instrucciones deben o no 
+//               ser interpretadas y, por tanto, incluidas o no en el programa optimizado.
+
+// Para concretar las decisiones:
+
+//     (1) crear una memoria estado (en realidad es un conjunto de memorias {estado1..estadoN}
+//         para reflejar todos los posibles valores de las variables en cada localización del programa:
+                  estado1              ...   estadoN
+                  --------------           ------------
+                  IDENT | VALOR            IDENT | VALOR
+                  --------------           -------------
+//     (2) almacenar variable con cada posible valor en estado. El valor puede ser desconocido (indefinido)
+
+//     (3) calcular valor expresión aritmética:
+
+           expr[estado] dev r: r1=expr[estado] MAS r2=expr[estado]
+                  {si r1 o r2 son desconocidos entonces r es desconocido sino r = r1+r2 fsi }
+              | r1=expr[estado] MENOS r2=expr[estado]
+                  {si r1 o r2 son desconocidos entonces r es desconocido sino r = r1-r2 fsi }
+              | r1=expr[estado] POR r2=expr[estado]
+                  {si r1 o r2 son desconocidos entonces r es desconocido sino r = r1*r2 fsi }
+              | IDENT { si to-dos los valores de IDENT en estado coinciden entonces r es igual a dicho valor
+                          sino r = desconocido fsi }
+              | NUMERO {r = NUMERO}
+              | PARENTESISABIERTO r=expr PARENTESISCERRADO
+
+//    (4) calcular el valor de verdad de una condición
+
+           condicion[estado] dev r: r1=expr[estado] MAYOR r2=expr[estado]
+                   { si r1 o r2 son desconocidos entonces
+                        r es desconocido
+                     sino
+                        si r1 es mayor r2 entonces
+                           r es cierto
+                        sino
+                           r es falso
+                        fsi
+                    fsi }
+               | r1=expr[estado] MENOR r2=expr[estado]
+                   { si r1 o r2 son desconocidos entonces
+                       r es desconocido
+                     sino
+                       si r1 es menor r2 entonces  r es cierto  sino  r es falso  fsi
+                     fsi }
+               | r1=expr[estado] IGUAL r2=expr[estado]
+                  { si r1 o r2 son desconocidos entonces
+                     r es desconocido
+                    sino
+                       si r1 es igual r2 entonces  r es cierto  sino  r es falso  fsi
+                    fsi }
+               | r1=expr[estado] DISTINTO r2=expr[estado]
+                  { si r1 o r2 son desconocidos entonces
+                       r es desconocido
+                    sino
+                       si r1 no es igual r2 entonces r es cierto sino r es falso fsi
+                    fsi }
+              | r1=expr[estado] MAYORIGUAL r2=expr[estado]
+                 { si r1 o r2 son desconocidos entonces
+                      r es desconocido
+                   sino
+                      si r1 es mayor o igual r2 entonces r es cierto sino r es falso fsi
+                   fsi }
+              | r1=expr[estado] MENORIGUAL r2=expr[estado]
+                 { si r1 o r2 son desconocidos entonces
+                      r es desconocido
+                   sino
+                      si r1 menor o igual r2 entonces r es cierto sino r es falso fsi
+                   fsi }
+
+//     (5) Las instrucciones pueden ser interpretadas o no. Este aspecto se representa con el centinela:
+           centinela_interpretar. Este centinela toma los valores: negativo/positivo/desconocido representando
+           las situaciones no se interpreta/se interpreta/no se sabe si hay que interpretar
+           Toda interpretación se hace sobre un estado.
+
+        lista_instrs[estado_inicial, centinela_interpretar] dev estado_actualizado:
+           estado_intermedio=instruccion[estado_inicial, centinela_interpretar]
+
+
+           (estado_actualizado=lista_instrs[estado_intermedio, centinela_interpretar])? ;
+
+        instruccion[estado_inicial, centinela_interpretar] dev estado_actualizado:
+               estado_actualizado=asignacion[estado_inicial, centinela_interpretar]
+             | estado_actualizado=condicional[estado_inicial, centinela_asignar_indefiniciones]
+             | estado_actualizado=leer[estado_inicial,centinela_interpretar]
+             ;
+
+//     (6) Instrucción condicional:
+
+           condicional[estado_inicial,centinela_interpretar] dev estado_actualizado :
+                      SI PARENTESISABIERTO condicion PARENTESISCERRADO ENTONCES
+                         { si centinela_interpretar es positivo o desconocido entonces
+                              v = evaluar(condicion,estado_inicial)
+                              si v es cierto entonces
+                                 centinela_interpretar_bloque_si = positivo
+                                 centinela_interpretar_bloque_sino = negativo
+                              sino
+                                 si v es falso entonces
+                                    centinela_interpretar_bloque_si = negativo
+                                    centinela_interpretar_bloque_sino = positivo
+                                 sino # v no definido
+                                    centinela_interpretar_bloque_si = positivo
+                                    centinela_interpretar_bloque_sino = positivo
+                                    escribir(SI PARENTESISABIERTO condicion PARENTESISCERRADO ENTONCES)
+                                 fsi
+                              fsi
+                           sino
+                              centinela_interpretar_bloque_si = negativo
+                              centinela_interpretar_bloque_sino = negativo
+                           fsi }
+
+
+
+                      estado_actualizado_bloque_si=lista_instrs[estado_inicial,centinela_interpretar_bloque_si]
+                           { estado_actualizado = copia del estado_actualizado_bloque_si }
+
+
+                     (estado_actualizado_bloque_sino=alternativa[estado_inicial,centinela_bloque_si,centinela_interpretar_bloque_sino]
+                           { si centinela_interpretar_bloque_si y centinela_interpretar_bloque_sino son positivos entonces
+                                estado_actualizado = union de estado_actualizado_bloque_si y estado_actualizado_bloque_sino
+                             sino
+                                si centinela_interpretar_bloque_sino es positivo entonces
+                                   estado_actualizado = copia del estado_actualizado_bloque_sino
+                                fsi
+                             fsi })?
+                      FINSI
+                      { si centinela_interpretar_bloque_si y centinela_interpretar_bloque_sino son positivos entonces
+                           escribir(FINSI)
+                        fsi};
+
+              alternativa[estado_inicial,centinela_interpretar_bloque_si,centinela_interpretar_bloque_sino]
+                    dev estado_actualizado_bloque_sino:
+                  SINO  { si centinela_interpretar_bloque_si y centinela_interpretar_bloque_sino son positivos entonces
+                             escribir(SINO)
+                          fsi }
+                  estado_actualizado_bloque_sino=lista_instrs[estado_inicial,centinela_interpretar_bloque_sino]
+
+
+//     (7)  Instrucción asignación:
+
+           asignacion[estado_inicial,centinela_interpretar] dev estado_actualizado:
+                    IDENT ASIG expr PUNTOYCOMA;
+                    { estado_actualizado = copia del estado_inicial
+                      si centinela_interpretar es positivo o desconocido entonces
+                         v=evaluar(expr)
+                         para cada elemento (configuración o memoria) de estado_actualizado hacer
+                            almacenar_variable_con_valor(IDENT,v);
+                         fpara
+                         escribir_asignacion(IDENT, expr);
+                     fsi }
+
+//    (8)  Instrucción lectura:
+
+           leer [estado_inicial,centinela_interpretar] dev estado_actualizado:
+              LEER PARENTESISABIERTO IDENT PARENTESISCERRADO PUNTOYCOMA ;
+              {  estado_actualizado = copia del estado_inicial
+                 si centinela_interpretar es positivo o desconocido entonces
+                   para cada elemento (configuración o memoria) de estado_actualizado hacer
+                       almacenar_variable_con_valor(IDENT,desconocido);
+                   fpara
+                   escribir_leer(IDENT);
+                fsi }
+
+
+// GRAMÁTICA ATRIBUIDA
+   
+   //almacenar variable con valor en estado
+     almacenar_variable_con_valor(estado, variable, valor)
+
+   //abrir fichero
+     abrir_fichero(nombre fichero)
+
+    //cerrar fichero
+	  cerrar_fichero()
+	
+	//Escribir código
+	  escribir(codigo)
+	
+	  escribir_sin_indentar(codigo)
+	
+   //escribir una asignacion
+     escribir_asignacion(variable, expr)
+
+   //escribir una lectura
+     escribir_leer(variable);
+
+//REGLAS
+   
+programa : {abrir_fichero(nombre_fichero); escribir("PROGRAMA\n");}
+           PROGRAMA _,estado=variables instrucciones[estado,positivo] EOF ;
+           {cerrar_fichero();};
+   
+variables dev codigo, estado: VARIABLES {escribir("VARIABLES\n");}
+   codigo,estado=lista_vars PUNTOYCOMA; {escribir(codigo); escribir(";\n")}
+
+lista_vars dev codigo, estado:
+      IDENT COMA codigo2,estado=lista_vars
+            { almacenar_variable_con_valor(estado,IDENT,0);
+             codigo=concatenar IDENT COMA codigo2}
+    | IDENT { almacenar_variable_con_valor(estado,IDENT,0); codigo=IDENT}
+    ;
+
+instrucciones[estado,centinela_interpretar] : INSTRUCCIONES
+   {escribir("INSTRUCCIONES\n");}
+       (lista_instrs[estado,centinela_interpretar])? ;
+
+
+lista_instrs[estado_inicial, centinela_interpretar] dev estado_actualizado:
+     estado_actualizado=instruccion[estado_inicial, centinela_interpretar]
+
+   | estado_intermedio=instruccion[estado_inicial, centinela_interpretar]
+     estado_actualizado=lista_instrs[estado_intermedio, centinela_interpretar] ;
+
+instruccion[estado_inicial, centinela_interpretar] dev estado_actualizado:
+               estado_actualizado=asignacion[estado_inicial, centinela_interpretar]
+             | estado_actualizado=condicional[estado_inicial, centinela_interpretar]
+             | estado_actualizado=leer[estado_inicial,centinela_interpretar]
+             ;
+
+condicional[estado_inicial,centinela_interpretar] dev estado_actualizado :
+           SI PARENTESISABIERTO condicion PARENTESISCERRADO ENTONCES
+              { si centinela_interpretar es positivo entonces
+                   v = evaluar(condicion,estado_inicial)
+                   si v es cierto entonces
+                      centinela_interpretar_bloque_si = positivo
+                      centinela_interpretar_bloque_sino = negativo
+                   sino
+                      si v es falso entonces
+                         centinela_interpretar_bloque_si = negativo
+                         centinela_interpretar_bloque_sino = positivo
+                      sino # v es indefinido
+                         centinela_interpretar_bloque_si = positivo
+                         centinela_interpretar_bloque_sino = positivo
+                         escribir(SI PARENTESISABIERTO condicion PARENTESISCERRADO ENTONCES)
+                      fsi
+                   fsi
+                sino
+                   centinela_interpretar_bloque_si = negativo
+                   centinela_interpretar_bloque_sino = negativo
+                fsi }
+           estado_actualizado_bloque_si=lista_instrs[estado_inicial,centinela_interpretar_bloque_si]
+                { estado_actualizado = copia del estado_actualizado_bloque_si }
+
+
+           (estado_actualizado_bloque_sino=alternativa[estado_inicial,centinela_interpretar_bloque_si,centinela_interpretar_bloque_sino]
+               { si centinela_interpretar_bloque_si y centinela_interpretar_bloque_sino son positivos entonces
+                    estado_actualizado = union de estado_actualizado_bloque_si y estado_actualizado_bloque_sino
+                 sino
+                    si centinela_interpretar_bloque_sino es positivo entonces
+                       estado_actualizado = copia del estado_actualizado_bloque_sino
+                    fsi
+                 fsi })?
+           FINSI
+           { si centinela_interpretar_bloque_si y centinela_interpretar_bloque_sino son positivos entonces
+                escribir(FINSI)
+             fsi };
+
+alternativa[estado_inicial,centinela_interpretar_bloque_si,centinela_interpretar_bloque_sino] dev estado_actualizado_bloque_sino:
+           SINO  { si centinela_interpretar_bloque_si y centinela_interpretar_bloque_sino son positivos entonces
+                      escribir(SINO)
+                   fsi }
+           estado_actualizado_bloque_sino=lista_instrs[estado_inicial,centinela_interpretar_bloque_sino]
+
+asignacion[estado_inicial,centinela_interpretar] dev estado_actualizado:
+          IDENT ASIG expr PUNTOYCOMA;
+          { estado_actualizado = copia del estado_inicial
+            si centinela_interpretar es positivo entonces
+               v=evaluar(expr)
+               almacenar_variable_con_valor(estado_actualizado,IDENT,v);
+               escribir_asignacion(IDENT, expr);
+            fsi }
+
+leer [estado_inicial,centinela_interpretar] dev estado_actualizado:
+        LEER PARENTESISABIERTO IDENT PARENTESISCERRADO PUNTOYCOMA ;
+        {  estado_actualizado = copia del estado_inicial
+           si centinela_interpretar es positivo entonces
+              almacenar_variable_con_valor(estado_actualizado,IDENT,desconocido);
+              escribir_leer(IDENT);
+           fsi }
+
+condicion[estado] dev r: r1=expr[estado] MAYOR r2=expr[estado]
+                   { si r1 o r2 son desconocidos entonces
+                        r es desconocido
+                     sino
+                        si r1 es mayor r2 entonces
+                           r es cierto
+                        sino
+                           r es falso
+                        fsi
+                    fsi }
+               | r1=expr[estado] MENOR r2=expr[estado]
+                   { si r1 o r2 son desconocidos entonces
+                       r es desconocido
+                     sino
+                       si r1 es menor r2 entonces  r es cierto  sino  r es falso  fsi
+                     fsi }
+               | r1=expr[estado] IGUAL r2=expr[estado]
+                  { si r1 o r2 son desconocidos entonces
+                     r es desconocido
+                    sino
+                       si r1 es igual r2 entonces  r es cierto  sino  r es falso  fsi
+                    fsi }
+               | r1=expr[estado] DISTINTO r2=expr[estado]
+                  { si r1 o r2 son desconocidos entonces
+                       r es desconocido
+                    sino
+                       si r1 no es igual r2 entonces r es cierto sino r es falso fsi
+                    fsi }
+              | r1=expr[estado] MAYORIGUAL r2=expr[estado]
+                 { si r1 o r2 son desconocidos entonces
+                      r es desconocido
+                   sino
+                      si r1 es mayor o igual r2 entonces r es cierto sino r es falso fsi
+                   fsi }
+              | r1=expr[estado] MENORIGUAL r2=expr[estado]
+                 { si r1 o r2 son desconocidos entonces
+                      r es desconocido
+                   sino
+                      si r1 menor o igual r2 entonces r es cierto sino r es falso fsi
+                   fsi }
+
+expr[estado] dev r: r1=expr[estado] MAS r2=expr[estado]
+                  {si r1 o r2 son desconocidos entonces r es desconocido sino r = r1+r2 fsi }
+              | r1=expr[estado] MENOS r2=expr[estado]
+                  {si r1 o r2 son desconocidos entonces r es desconocido sino r = r1-r2 fsi }
+              | r1=expr[estado] POR r2=expr[estado]
+                  {si r1 o r2 son desconocidos entonces r es desconocido sino r = r1*r2 fsi }
+              | IDENT { si to-dos los valores de IDENT en estado coinciden entonces r
+                            es igual a dicho valor
+                          sino r = desconocido fsi }
+              | NUMERO {r = NUMERO}
+              | PARENTESISABIERTO r=expr PARENTESISCERRADO

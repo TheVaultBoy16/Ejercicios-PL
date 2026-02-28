@@ -1,0 +1,31 @@
+Objetivo:
+
+Decisiones:
+        1) Memoria para almacenar el tipo de cada variable decalrada.
+        2) Calcular recursivamente el tipo de cada expresion.
+        3) Cada asignacion comprobar que este bien tipada comprobando el tipo de la variable y el tipo de la expresion.
+
+
+programa : contextos defecto expresiones EOF ;
+
+contextos : (contexto)+ ;
+
+contexto : CONTEXTO NUMERO asignaciones ;
+
+asignaciones : (asignacion)+ ;
+
+asignacion : VARIABLE ASIG NUMERO PUNTOYCOMA ;
+
+defecto : DEFECTO NUMERO ;
+
+expresiones : EXPRESIONES (expresion PUNTOYCOMA)* ;
+
+expresion : expresion1 ((MAS|MENOS) expresion)? ;
+
+expresion1 : expresion2 (POR expresion1)? ;
+
+expresion2 : VARIABLE LLAVEABIERTA NUMERO LLAVECERRADA #VarCtxt
+| VARIABLE #Var
+| NUMERO #Num
+| PARENTESISABIERTO expresion PARENTESISCERRADO #ParExp
+;

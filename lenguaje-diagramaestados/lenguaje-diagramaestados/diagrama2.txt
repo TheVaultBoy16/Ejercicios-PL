@@ -1,0 +1,43 @@
+DIAGRAMA diagrama2
+
+//edad:    0 representa <20 anos 
+//         1 representa entre 20 y 40 anos
+//         2 representa entre 50 y 65 anos
+//         3 representa mayor 65 anos
+
+//formacion:    4 representa ed. secundaria  
+//              5 representa ed. formacion profesional o bachillerato
+//              6 representa ed. universidad
+//              7 otro tipo de formacion
+
+//lugar:    8  representa poblacion < 3000 habitantes  
+//          9  representa poblacion entre 3000 y 10000 habitantes 
+//          10 representa poblacion entre 10000 y 100000
+//          11 representa poblacion > 100000 habitantes
+
+//ideologia:    12 representa ideologia 1  
+//              13 representa ideologia 2
+//              14 representa ideologia 3
+//              15 otro tipo de ideologia 
+
+VARIABLES edad formacion lugar ideologia
+
+ESTADOS
+ estado1 edad=1; formacion=6; lugar=11; 
+ estado2
+ estado3 
+ estado4 ideologia=12;
+ estado5 ideologia=13;
+ estado6 ideologia=14;
+ estado7 ideologia=15;
+
+INICIAL estado1
+
+TRANSICIONES
+ estado1 estado2 edad<=1;
+ estado1 estado3 edad>1;
+ estado2 estado4 formacion<=5 || formacion==7;
+ estado2 estado5 formacion==6;
+ estado3 estado6 formacion<=7;
+ estado3 estado7 formacion==7;
+ 

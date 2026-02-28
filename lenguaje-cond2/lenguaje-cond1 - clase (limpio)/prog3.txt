@@ -1,0 +1,23 @@
+PROGRAMA                                    
+   VARIABLES x,y;
+   INSTRUCCIONES
+      x = 5;
+      y = 2;
+      mostrar(x,y);              //x=5, y=2
+      si (x>y) entonces
+         ruptura;
+         x=y+8;
+      sino
+         x=y;
+         mostrar(x,y);
+         ruptura;
+         si (x==y) entonces
+            x=10; y=20;
+            ruptura;
+            mostrar(x,y); 
+            x=1; y=2;
+         finsi
+     finsi
+     mostrar(x,y);               //x=5, y=2
+     x=y;
+     mostrar(x,y);               //x=2, y=2

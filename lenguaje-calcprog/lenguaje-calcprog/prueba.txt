@@ -1,0 +1,31 @@
+3 + (4 + 1);  //memoria_variables =[] memoria_funciones=[]  8
+a = 1 + 1;    //memoria_variables =[(a,2)] memoria_funciones=[]
+a-1;          //memoria_variables =[(a,2)] memoria_funciones=[]   1
+f(a) = 10 * a; //memoria_variables =[(a,2)] memoria_funciones=[(f,a,10*a)]
+f(3);          //memoria_variables =[(a,2)] memoria_funciones=[(f,a,10*a)]
+g(x) = 10*f(x) + a; //memoria_variables =[(a,2)]
+                    //memoria_funciones=[(f,a,10*a), (g,x,10*f(x) + a)]
+g(3);  //memoria_variables =[(a,2)]
+       //memoria_funciones=[(f,10*a), (g,x,10*f(x) + a)] 302
+a=2
+g(3)
+f(f(2));
+f(a+1); 
+f(g(f(0)+1))+a;
+
+
+public Integer a;
+
+public static void main(..){
+    3 + (4 + 1);
+    a = 1 + 1;
+    f(3);
+    f(f(2));
+}
+
+def f(Integer a){
+    return 10*a;
+}
+def g(Integer x){
+    return 10*f(x) + a;
+}

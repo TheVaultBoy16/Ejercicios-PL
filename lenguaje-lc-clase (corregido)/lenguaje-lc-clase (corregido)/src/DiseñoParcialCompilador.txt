@@ -1,0 +1,141 @@
+// GA inicial (Solución parcial solo con lo fundamental de compilador,
+    falta la parte de gestión de la memoria con diferentes estados)
+
+// (global) memoria_estados: En la solución final la memoria no se gestiona de forma global, sino que se va
+                            pasando por parámetro para facilitar la gestión de la secuencia de distintos posibles estados
+
+// (global)
+    abrir_fichero()
+    cerrar_fichero()
+    escribir()
+    escribir_asignacion(variable,expr)
+    escrirbir_leer(variable)
+
+programa : {abrir_fichero()
+            escribir("PROGRAMA\n")
+            }
+        PROGRAMA variables
+        instrucciones EOF {cerrar_fichero};
+   
+variables : {escribir("VARIABLES\n")}
+    VARIABLES codigo=lista_vars
+            {escribir(codigo)
+            escribir(";\n")
+            }
+    PUNTOYCOMA;
+   
+lista_vars dev codigo:
+            IDENT COMA codigo2=lista_vars
+                {   almacenar variable IDENT con valor por defecto
+                    codigo = IDENT + "," + codigo2
+                }
+           | IDENT
+                { almacenar variable IDENT con valor por defecto
+                  codigo=IDENT}
+           ;
+
+instrucciones :
+        {escribir("INSTRUCCIONES\n")}
+        INSTRUCCIONES {centinela=TRUE} (lista_instrs[centinela])? ;
+   
+lista_instrs[centinela] : instruccion[centinela] (lista_instrs[centinela])? ;
+   
+instruccion[centinela] : asignacion[centinela]
+            | condicional[centinela]
+            | leer[centinela]
+            ;
+
+asignacion[centinela] :
+    IDENT ASIG v=expr PUNTOYCOMA;
+    {
+        si centinela==true entonces
+            almacenar variable IDENT con valor v
+            escribir_asignacion(IDENT,expr)
+        fsi
+    }
+
+   
+condicional[centinela] :  SI PARENTESISABIERTO v=condicion PARENTESISCERRADO ENTONCES
+                  { si centinela==false entonces
+                        centinela_si=false
+                        centinela_sino=false
+                    sino
+                        si v==cierto
+                          centinela_si=true
+                          centinela_sino=false
+                        sino
+                            si v==false
+                                centinela_si=false
+                                centinela_sino=true
+                            sino // desconocido
+                                centinela_si=true
+                                centinela_sino=true
+                                escribir(SI PARENTESISABIERTO condicion
+                                        PARENTESIS CERRADO ENTONCES)
+                            fsi
+                        fsi
+                    fsi
+                  }
+
+                  lista_instrs[centinela_si]
+
+                  {si centinela_si==true Y centinela_sino==true entonces
+                    escribir(SINO)
+                  fsi}
+
+                  (alternativa[centinela_sino])?
+
+                  { si centinela_si==true Y centinela_sino==true entonces
+                        escribir(FINSI)
+                    fsi
+                  }
+
+               FINSI;
+   
+alternativa[centinela] : SINO lista_instrs[centinela]  ;
+   
+leer[centinela] : LEER PARENTESISABIERTO IDENT
+        PARENTESISCERRADO PUNTOYCOMA ;
+        { si centinela==true entonces
+            almacenar variable IDENT con valor desconocido
+            escribir_leer(IDENT)
+          fsi
+        }
+     
+condicion dev r : r1=expr MAYOR r2=expr { si r1 o r2 son desconocidos entonces r=desconocido sino r=r1>r2}
+          | r1=expr MENOR r2=expr { si r1 o r2 son desconocidos entonces r=desconocido sino r=r1<r2}
+          | r1=expr IGUAL r2=expr { si r1 o r2 son desconocidos entonces r=desconocido sino r=r1==r2}
+          | r1=expr DISTINTO r2=expr { si r1 o r2 son desconocidos entonces r=desconocido sino r=r1!=r2}
+          | r1=expr MAYORIGUAL r2=expr { si r1 o r2 son desconocidos entonces r=desconocido sino r=r1>=r2}
+          | r1=expr MENORIGUAL r2=expr; { si r1 o r2 son desconocidos entonces r=desconocido sino r=r1<=r2}
+
+
+
+expr dev r: r1=expr MAS r2=expr
+        {si r1 o r2 son desconocidos entonces
+            r=desconocido
+        sino
+            r=r1+r2
+        }
+     | r1=expr MENOS r2=expr
+        {si r1 o r2 son desconocidos entonces
+            r=desconocido
+         sino
+            r=r1-r2
+        }
+     | r1=expr POR r2=expr
+         {si r1 o r2 son desconocidos entonces
+             r=desconocido
+          sino
+             r=r1*r2
+         }
+     | IDENT {
+           si todos los valores de IDENT en memoria_estados
+           coinciden en su valor entonces
+                r=valor de IDENT en memoria_estados
+           sino
+                r=desconocido
+           fsi
+        }
+     | NUMERO {r=NUMERO}
+     | PARENTESISABIERTO r=expr PARENTESISCERRADO;

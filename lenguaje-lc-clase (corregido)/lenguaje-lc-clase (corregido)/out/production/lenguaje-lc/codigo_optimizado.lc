@@ -1,0 +1,15 @@
+PROGRAMA
+   VARIABLES
+      x,y,z;
+   INSTRUCCIONES
+      leer(x);
+      x = 7;
+      leer(x);
+      si (x<10) entonces
+         z = y+1;
+         y = 2;
+      sino
+         y = z+2;
+      fsi
+      x = z;
+      z = y;

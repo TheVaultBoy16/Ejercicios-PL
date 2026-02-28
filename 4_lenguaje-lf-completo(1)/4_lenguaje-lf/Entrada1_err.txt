@@ -1,0 +1,10 @@
+VARIABLES  x, z, a, b;
+INSTRUCCIONES
+   a DEF -1;
+   r DEF (a+1);
+   EVAL c;
+   a DEF m;
+   EVAL b;
+   b DEF b + 1;
+   z DEF 2*y;
+   EVAL b;

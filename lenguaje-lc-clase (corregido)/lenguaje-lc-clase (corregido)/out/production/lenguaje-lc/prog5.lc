@@ -1,0 +1,16 @@
+PROGRAMA
+   VARIABLES
+      x,y,z;
+   INSTRUCCIONES
+      leer(x);
+      si (x>y) entonces
+         y = z+1;
+         z = 2;
+         z = 12;
+      sino
+         z = y+1;
+         y = 2;
+      fsi
+      si (z==1) entonces
+         y = 4;
+      fsi

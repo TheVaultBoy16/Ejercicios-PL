@@ -1,0 +1,162 @@
+OBJETIVO:
+    Construir un analizador semántico capaz de decidir si las asignaciones de un
+    programa R están bien tipadas.
+    Una asignación está bien tipada sii:
+       (a) la variable asignada es entera y la expresión asignada es entera
+       (b) la variable asignada es booleana y la expresión asignada es booleana
+       (c) la variable asignada es lista entera y la expresión asignada es
+        lista entera
+       (d) la variable asignada es lista de booleanos y la expresión asignada es
+        lista booleana
+       (e) la variable asignada es lista híbrida y la expresión asignada es lista
+        (entera, booleana o híbrida).
+
+DECISIONES:
+    Decisión 1) Memoria para almacenar el tipo de cada variable declarada
+
+    Decisión 2) Calcular recursivamente el tipo de una expresión:
+       (a)	Una expresión es de tipo entera si y sólo si es una constante entera, una variable entera o la suma,
+            resta o producto de expresiones enteras.
+       (b)	Una expresión es de tipo booleana si y sólo si es una constante booleana, una variable booleana o
+            la conjunción, disyunción o negación de expresiones booleanas.
+       (c)	Una expresión es de tipo lista entera si y sólo si es una lista dada por extensión (ej. […])
+            cuyos elementos son todos enteros (la lista vacía cumple esta restricción),
+            una variable de tipo lista entera o la yuxtaposición (append) de dos expresiones de tipo lista de enteros.
+       (d)	Una expresión es de tipo lista booleana si y sólo si es una lista dada por extensión cuyos elementos
+            son todos booleanos (la lista vacía cumple esta restricción), una variable de tipo lista booleana o
+            la yuxtaposición (append) de dos expresiones de tipo lista de booleanos.
+       (e)	Una expresión es de tipo lista híbrida si y sólo si es una expresión de tipo lista de enteros o
+            lista de booleanos, es una lista dada por extensión cuyos elementos son una mezcla de enteros y
+            booleanos (la lista vacía cumple esta restricción), una variable de tipo lista híbrida o la
+            yuxtaposición (append) de dos expresiones de tipo lista híbrida.
+       (f)	Finalmente, una expresión R no tiene tipo (o es errónea) si y sólo si no es posible asignarle tipo
+            según las definiciones anteriores.
+
+
+    Decisión 3) En cada asignación hay que comprobar si está bien tipada (ver OBJETIVO)
+       comprobando el tipo de la variable (ver decisión 1) y el tipo de la expresión
+       (ver decisión 2).
+
+    Argumento de diseño I:
+
+       { Decision 1, Decision 2,  Decisión 3 } es un conjunto de decisiones
+       necesarias. Si falta alguna de ellas, no se puede conseguir el objetivo.
+       También es un conjunto suficiente. No hace falta ninguna
+       decisión adicional para conseguir el objetivo.
+
+
+GRAMATICA ATRIBUIDA:
+
+ (global) memoria_variables  //Decisión 1
+
+programa : variables asignaciones
+
+variables : VARIABLES (decl_vars)*
+
+decl_vars : t=tipo vs=vars PyC
+            {almacenar en memoria_variables cada variable en vs con el tipo t } //Decision 1
+
+tipo dev t: t=HLIST | t=ILIST | t=BLIST | t=INT | t=BOOL  //Decision 1
+
+vars dev vs: IDENT {añadir IDENT a vs}
+             (COMA aux=vars {añadir aux a vs})? //Decision 1
+
+asignaciones : ASIGNACIONES (asignacion)*
+
+asignacion: IDENT {tipo_var=consultar IDENT en memoria_variable}
+            ASIG tipo_expr=expr PyC
+            { comprobar si la asignación está bien tipada considerando
+             tipo_var y tipo_expr } //Decision 3
+
+expr dev t: t=expr_lista   //Decision 2
+    | t=expr_booleana
+    | t=expr_entera
+
+expr_lista dev t: t=lista_por_extension   //Decision 2
+    | t=lista_append
+    | t=variable
+
+lista_por_extension dev t:
+   CORCHETEABIERTO (s=seq_elems)? CORCHETECERRADO  //Decision 2
+   {calcular t desde los tipos contenidos en s}
+
+lista_append dev t: APPEND PARENTESISABIERTO           //Decision 2
+                        t1=expr_lista COMA t2=expr_lista
+                     PARENTESISCERRADO
+                     { si t1 o t2 es error entonces
+                          t es error
+                       sino
+                          si t1 y t2 son listas de cualquier tipo entonces
+                             si t1 es igual a t2 entonces
+                                t es t1
+                             sino
+                                si t1 o t2 es lista hibrida entonces
+                                   t es lista hibrida
+                                sino
+                                    si t1 es lista (vacía) entonces
+                                       t es t2
+                                    sino
+                                       t es t1
+                                    fsi
+                                fsi
+                             fsi
+                          sino
+                             t es error
+                          fsi
+                       fsi  }
+
+variable dev t: IDENT { consultar tipo t para la variable
+                        IDENT en memoria_variables }  //Decision 2
+
+funcion_booleana_binaria: AND | OR
+
+expr_booleana dev t: FALSE  { t es booleano } //Decision 2
+    | TRUE  { t es booleano }
+    | funcion_booleana_binaria
+          PARENTESISABIERTO
+             t1=expr_booleana COMA t2=expr_booleana
+          PARENTESISCERRADO
+          {  si t1 o t2 es error entonces t es error
+             sino
+                si t1 y t2 son booleanos
+                   t es booleano
+                sino
+                   t es error
+                fsi
+             fsi  }
+    | NOT PARENTESISABIERTO t1=expr_booleana PARENTESISCERRADO
+      {  si t1 es error entonces t es error
+         sino
+            si t1 es booleano
+               t es booleano
+            sino
+               t es error
+            fsi
+         fsi  }
+    | t=variable
+
+
+funcion_entera: ADD | MINUS | TIMES
+
+expr_entera: NUM { t es entero }         //Decision 2
+ | funcion_entera PARENTESISABIERTO
+                     t1=expr_entera COMA t2=expr_entera
+                  PARENTESISCERRADO
+  { si t1 o t2 es error entonces t es error
+    sino
+       si t1 y t2 son enteros
+          t es entero
+       sino
+          t es error
+       fsi
+    fsi  }
+
+ | t=variable
+
+seq_elems dev s:
+     (t1=expr_entera | t1=expr_booleana) { añadir t1 a s }   //Decision 2
+   | (t1=expr_entera | t1=expr_booleana) COMA t2=seq_elems { añadir t1 y t2 a s }
+
+Argumento de diseño II: la gramática propuesta implica Decisión 1, Decisión 2 y
+Decisión 3. Por tanto, la gramática propuesta, a través de estas decisiones (ver
+Argumento de diseño I), satisface el objetivo.

@@ -1,0 +1,93 @@
+DISEÑO
+------
+OBJETIVO
+
+// Analizador semántico de programa LF
+// Se comprueban los siguientes aspectos
+//    (a) variable definida no declarada.
+//    (b) variable usada en definición no declarada.
+//    (c) variable evaluada no declarada.
+
+DECISIONES
+
+(1) Para cumplir (a) es necesario almacenar las variables declaradas 
+    en el programa y comprobar, para cada definición, la existencia
+    de declaracion:
+
+    variables : VARIABLES idents PyC ;
+    idents :    VAR COMA idents {almacenar VAR en almacen_variables_declaradas}
+              | VAR  {almacenar VAR en almacen_variables_declaradas}
+              ;
+
+    definicion : VAR DEF expr PyC {comprobar si VAR ocurre en
+                                   almacen_variables_declaradas}
+               ;
+
+(2) Para cumplir (b) es necesario almacenar las variables declaradas 
+    en el programa y, para cada definición, extraer las variables de 
+    las expresión y comprobar, para cada una de ellas, la existencia de 
+    declaración:
+    
+    variables : VARIABLES idents PyC ;
+    idents : VAR COMA idents {almacenar VAR en almacen_variables_declaradas}
+           | VAR  {almacenar VAR en almacen_variables_declaradas}
+           ;
+
+    definicion : VAR DEF expr PyC {extraer las variables de expr
+                                   para cada variable extraida, comprobar si ésta
+                                   ocurre en almacen_variables_declaradas}
+               ;
+
+(3) Para cumplir (c) es necesario almacenar las variables declaradas 
+    en el programa y comprobar, para cada evaluación, la existencia
+    de declaracion:
+    
+    variables : VARIABLES idents PyC ;
+    idents : VAR COMA idents {almacenar VAR en almacen_variables_declaradas}
+           | VAR  {almacenar VAR en almacen_variables_declaradas}
+           ;
+
+    evaluacion : EVAL VAR PyC {comprobar si VAR ocurre en almacen_variables_declaradas}
+               ;
+
+      
+      
+Gramática atribuida resultante:
+------------------------------
+    almacen_variables_declaradas   (global)        
+                             
+    programa : variables instrucciones
+             ;
+    variables : VARIABLES idents PyC
+              ;
+    idents :    VAR COMA idents {almacenar VAR en almacen_variables_declaradas}
+              | VAR {almacenar VAR en almacen_variables_declaradas}
+              ;
+
+    instrucciones : INSTRUCCIONES (definicion|evaluacion)*
+                  ;
+                                         
+    definicion : VAR DEF s=expr PyC
+                 {comprobar si VAR ocurre en almacen_variables_declaradas}
+                 {para cada variable extraida en s, comprobar si ésta
+                  ocurre en almacen_variables_declaradas}
+               ;
+                      
+           
+    evaluacion : EVAL VAR PyC {comprobar si VAR ocurre en
+                               almacen_variables_declaradas}
+               ;
+
+
+    expr dev variables_expresion {variables_aux1,variables_aux2}:
+          variables_aux1=expr (MAS|MENOS|POR) variables_aux2=expr
+               {variables_expresion es la union de variables_aux1 y variables_aux2}
+        | NUMERO
+        | MENOS variables_expresion=expr
+        | v:VAR {añadir v a variables_expresion}
+        | PA variables_expresion=expr PC
+        ;
+
+          
+            
+                   

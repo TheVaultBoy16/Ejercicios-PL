@@ -1,0 +1,20 @@
+DIAGRAMA diagrama1
+
+VARIABLES a b c d
+
+ESTADOS
+ estado1 a=6; b=1; c=0; d=0;
+ estado2
+ estado3 d=a; a=b; b=d;
+ estado4 d=b; b=c; c=d;
+ estado5
+
+INICIAL estado1
+
+TRANSICIONES
+ estado1 estado2 !(a>b);
+ estado1 estado3 a>b;
+ estado2 estado4 b>c;
+ estado3 estado4 b>c;
+ estado3 estado5 !(b>c);
+ estado2 estado5 !(b>c);

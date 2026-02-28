@@ -1,0 +1,111 @@
+// DIFERENCIAS DECISIONES INT�RPRETE-COMPILADOR
+
+
+// INT�RPRETE
+
+1) Cada localizaci�n del programa tiene un conjunto de definiciones asociado.
+       almacen_definiciones = conjunto de definiciones.
+
+ 2) Interpretar(programa) = interpretar secuencialmente sus
+        instrucciones.
+
+
+
+ // COMPILADOR
+
+ 1) Tambi�n necesita almacen_definiciones
+
+ 2) Compilar(programa)= generar c�digo traducido a Java
+
+    - El compilador generar� c�digo para la instrucci�n EVAL pero no para la
+     instrucci�n DEF. Esta generaci�n de c�digo se basa en el concepto de estado.
+
+    - Para traducir de forma completa hay que definir el esquema de traducci�n de un programa LF
+        (generar c�digo cabecera, generar c�digo declaraci�n variables, generar c�digo instrucciones, etc...)
+
+
+
+// A m�s bajo nivel
+
+// DEFINICI�N VARIABLES
+
+- En int�rprete la decisi�n asociada a la declaraci�n de variables y a la instrucci�n definici�n es:
+
+   Interpretar(definicion) = actualizar almacen_definiciones con definicion.
+
+        variables: VARIABLES idents PyC
+        idents :    VAR COMA idents  {actualizar almacen_definiciones con una definicion
+                                      por defecto para VAR}
+                  | VAR      {actualizar almacen_definiciones con una definicion
+                              por defecto para VAR}
+                  ;
+
+
+        definicion : VAR DEF expresion PyC
+            {actualizar almacen_definiciones de VAR con expresion}
+
+
+
+- En compilador la decisi�n asociada a la declaraci�n de variables y a la instrucci�n definici�n es:
+
+   generar codigo para declaracion de variables y
+       almacenar definiciones por defecto para cada variable.
+       (necesario para generar c�digo de evaluaci�n)
+
+       VARIABLES x,y,z,a,b; ---> Integer x,y,z,a,b;
+       almacen_definiciones=[(x,0),(y,0),(z,0),(a,0),(b,0))]
+
+
+   No se genera c�digo para la definici�n (ver (1))
+               Almacenar cada definici�n.
+              (necesario para generar c�digo de evaluaci�n)
+
+       a DEF -1;    almacen_definiciones=[(x,0),(y,0),(z,0),(a,-1),(b,0))]
+       b DEF (a+1); almacen_definiciones=[(x,0),(y,0),(z,0),(a,-1),(b,(a+1))]
+
+
+
+
+
+
+// EVALUACI�N VARIABLES
+
+- En int�rprete la decisi�n asociada la instrucci�n evaluaci�n es:
+
+
+
+    (b) Interpretar(evaluacion) = calcular el valor de la variable
+              seg�n la sem�ntica de LF e imprimirlo por pantalla.
+              La sem�ntica de la instrucci�n de evaluacion es
+              la siguiente:
+
+        evaluacion : EVAL VAR PyC
+   	    {
+   	       si (existe ciclicidad en la definici�n de VAR) entonces
+   	          imprimir mensaje indicando que VAR tiene evaluaci�n indefinida
+   	       si no
+   	          valor = evaluar VAR
+   	          imprimir_mensaje indicando el valor de VAR
+   	     }
+
+
+ - En compilador la decisi�n asociada la instrucci�n evaluaci�n es:
+
+           (c.2) generar codigo para evaluaci�n de variables
+
+                (a) Las variables con definici�n c�clica hay que
+                    detectarlas y simular en Java su evaluaci�n en LF.
+
+                (b) Las variables con definici�n no c�clica hay que
+                    simular en Java su evaluaci�n en LF. La definici�n no c�clica obliga
+                    a secuenciar las variables de las que depende las variables evaluadas.
+
+
+                    si (test(VAR)=CICLO) entonces
+       	               generar codigo para evaluaci�n de
+       	               variable indefinida
+       	            si no
+       	               generar codigo para evaluaci�n de
+       	               variable definida
+
+

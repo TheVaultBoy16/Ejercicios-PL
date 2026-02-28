@@ -1,0 +1,70 @@
+DISEÑO
+------
+
+OBJETIVO:
+   Diseñe un analizador semántico para decidir si un programa LEXCHANGE es semánticamente correcto.
+   Por programa semánticamente correcto se entiende un programa cuyos datos fuente son instancias de
+   relaciones en el esquema fuente. Es decir, no hay ningún dato fuente declarado sobre una relación no
+   declarada en el esquema fuente y los datos fuente presentan un número de argumentos coincidente con
+   el número de argumentos de las relaciones declaradas en el esquema fuente.
+
+DECISIONES:
+
+(1) La solución del problema necesita un almacén para registrar el nombre de las tablas y el número de
+    sus argumentos (signatura).
+    
+    almacen:
+        _________________________________
+        nombre tabla |  numero argumentos
+        _________________________________
+    
+ (2) Cada vez que se procesa la signatura de una tabla hay que almacenarla
+
+ (3) Cada vez que se procesa una tupla se comprueba si pertenece a alguna de las tablas declaradas
+     en el esquema
+        
+(RESULTADO DISEÑO)        
+        
+Gramática atribuida (final):
+----------------------------
+        (1) almacen:  (global)
+                _________________________________
+                nombre tabla |  numero argumentos
+                _________________________________
+
+        entrada :   esquema_fuente datos_fuente esquema_destino restricciones EOF;
+
+        esquema_fuente : ESQUEMA FUENTE (signatura)+ ;
+
+        signatura: IDENT PA num=atributos PC {(2) almacenar IDENT y numero de atributos} ;
+
+        atributos dev num: IDENT COMA num2=atributos {num= 1 + num2}
+                 | IDENT {num=1}
+                 ;
+
+        datos_fuente:  DATOS FUENTE (tupla)+ ;
+
+        esquema_destino: ESQUEMA DESTINO (signatura)+ ;
+
+        restricciones: RESTRICCIONES (restriccion)+ ;
+
+        restriccion: variables implicacion ;
+
+        variables: VAR vars PyC ;
+
+        vars: IDENT COMA vars
+            | IDENT
+            ;
+
+        implicacion: tupla IMPLICA tupla  ;
+
+        tupla: IDENT PA num=terminos PC  {(3) comprobar si pertenece a alguna de las tablas declaradas
+                                          en el esquema} ;
+
+        terminos dev num: termino COMA num2=terminos {num=1 + num2}
+                | termino {num=1}
+                ;
+
+        termino: IDENT
+               | NUMERO
+               ;

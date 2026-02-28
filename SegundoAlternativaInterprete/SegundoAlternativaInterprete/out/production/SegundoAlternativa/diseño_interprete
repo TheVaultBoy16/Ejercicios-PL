@@ -1,0 +1,140 @@
+
+
+
+INTÉRPRETE
+
+1) Memoria para almacenar los valores de las variables.
+    En la declaración inicial de variables se asigna valor 0 a las variables enteras
+    y lista vacía a las variables de tipo lista.
+
+    variable | valor
+    ----------------
+        i    |   2
+        l1   |   [3,4,5]
+
+
+2) Las instrucciones condicionales indican si un bloque debe ser interpretado
+o no en función del valor de la condición. A cada bloque del programa se le asocia un centinela.
+Al bloque más externo se la asocia un centinela con valor SÍ HAY QUE INTERPRETAR.
+
+
+3) Nuestro intérprete procesa las instrucciones secuencialente
+únicamente si el centinela que reciben indica que hay que interpretarlas
+
+3.1) Asignación: En las asignaciones, se actualiza la memoria de variables con el nuevo valor de la expresión.
+    Para ello es necesario calcular recursivamente el valor de una expresión.
+
+3.2) Impresión: Hay que consultar memoria para imprimir el valor de
+                    cada variable en vars por orden secuencial.
+
+3.3) Condicional: Hay que calcular recursivamente el valor de la condición. Dependiendo del valor calculado
+    hay que interpretar el bloque interno de la condición o no, por lo que hay que crear un centinela.
+
+
+
+GRAMÁTICA:
+
+(global) memoria_variables
+
+
+programa : PROGRAMA variables instrucciones EOF
+
+variables : VARIABLES (decl_vars)*
+
+tipo dev t: LIST | INT;
+
+decl_vars : t=tipo vs=vars PUNTOYCOMA // Decisión 1
+            {si t==LIST entonces
+                almacenar cada IDENT de vs en memoria_variables con valor lista vacía []
+             sino
+                almacenar cada IDENT en memoria_variables con valor 0
+            }
+
+vars dev vs: IDENT COMA vs2=vars {añadir IDENT a vs y todos los elementos de vs2}
+     | IDENT {añadir IDENT a vs}
+
+
+
+instrucciones : INSTRUCCIONES {cent=SI INTERPRETAR}(lista_instrs[cent])?
+
+lista_instrs[cent] : cent_nuevo=instruccion[cent] (lista_instrs[cent_nuevo])?
+
+
+instruccion[cent] dev cent_nuevo : cent_nuevo=asignacion[cent]
+            | cent_nuevo=condicional[cent]
+            | cent_nuevo=impresion[cent]
+            ;
+
+
+asignacion[cent] dev cent_nuevo : IDENT (pos=indice)? ASIG v=expresion PUNTOYCOMA
+          { si cent==SI INTEPRETAR entonces
+                si se indica un indíce de una lista entonces
+                    sobreescribir el valor en memoria de la posición pos de la lista IDENT por valor v
+                sino
+                    actualizar el valor de IDENT en memoria con valor v
+                fsi
+            fsi
+            cent_nuevo=cent
+          }
+
+
+
+indice dev pos: CORCHETEABIERTO pos=expresion_entera CORCHETECERRADO;
+
+
+condicional[cent_ext] dev cent_nuevo:
+             SI PARENTESISABIERTO v=condicion PARENTESISCERRADO ENTONCES
+                {
+                 si cent_ext==SI INTERPRETAR entonces
+                    si v==true entonces
+                        cent_condicion=SI INTEPRETAR
+                    sino
+                        cent_condicion=NO INTERPRETAR
+                    fsi
+                 sino
+                    cent_condicion=NO INTERPRETAR
+                 fsi
+                }
+                  lista_instrs[cent_condicion]
+             FINSI;
+             {cent_nuevo=cent_ext}
+
+impresion[cent] dev cent_nuevo : MOSTRAR PARENTESISABIERTO vs=vars PARENTESISCERRADO PUNTOYCOMA ;
+    { si cent==SI INTERPRETAR entonces
+        imprimir valores de vars por pantalla
+      fsi
+      cent_nuevo=cent
+    }
+
+
+condicion dev v: v1=expr MAYOR v2=expr {v es cierto si v1 es mayor que v2; sino v es falso}        #Mayor
+           | v1=expr MENOR v2=expr {v es cierto si v1 es menos que v2; sino v es falso}          #Menor
+           | v1=expr IGUAL v2=expr {v es cierto si v1 es igual que v2; sino v es falso}          #Igual
+           | v1=expr DISTINTO v2=expr {v es cierto si v1 es distinto que v2; sino v es falso}       #Distinto
+           | v1=expr MAYORIGUAL v2=expr {v es cierto si v1 es mayor o igual que v2; sino v es falso}     #MayorIgual
+           | v1=expr MENORIGUAL v2=expr  {v es cierto si v1 es menor o igual que v2; sino v es falso}    #MenorIgual
+           ;
+
+
+
+expresion dev v: v=expresion_entera | v=expresion_lista;
+
+
+expresion_entera dev v: v1=expr MAS v2=expr {v=v1+v2}   #Mas
+      | v1=expr MENOS v2=expr {v=v1-v2} #Menos
+      | v1=expr POR v2=expr {v=v1*v2}    #Por
+      | IDENT {v= consultar valor de IDENT en memoria_variables}  #Var
+      | NUM  {v= interpretar NUM}            #Num
+      | PARENTESISABIERTO v=expr PARENTESISCERRADO #ParExp
+      | IDENT CORCHETEABIERTO pos=expresion_entera CORCHETECERRADO
+            {v=selecciona el elemento de IDENT en memoria correspondiente a la posición pos} #ElementoLista
+      ;
+
+expresion_lista dev v:  CORCHETEABIERTO (seq_valores=expresiones)? CORCHETECERRADO
+            {valor=lista con sec_valores como elementos}
+    | PARENTESISABIERTO v=expresion_lista PARENTESISCERRADO
+    | IDENT {v= consultar valor de IDENT en memoria_variables}
+
+
+expresiones dev sec_valores: v=expresion (COMA sec=expresiones)*
+        {añadir v al inicio de la lista sec_valores y detrás todos los elementos de sec};

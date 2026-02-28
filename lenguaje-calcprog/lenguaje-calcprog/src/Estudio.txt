@@ -1,0 +1,38 @@
+Objetivo: Construir un interprete para el lenguaje CalcProg
+
+Decisiones:
+
+1) Una memoria que almacene las variables enteras (IDENT y valor).
+            IDENT | valor
+              x       3
+2) Una memoria que almacene las funciones (IDENT ,PARAM, EXPRESION ARBOL)).
+
+            IDENT | parametro | expresion
+               f       a           10+a
+
+3) Un centinela que indique si trabajamos con una funcion o con una variable
+4) Para las funciones se habra que pasar como parametro el parametro de la funcion con su valor (para hacer luego el calculo sustituyendo)
+
+Gramatica atribuida
+--------------------------------------------------
+programa : (orden PUNTOYCOMA)* EOF ;
+
+orden: expresion[false,null,null] #OrdenExpr
+| asignacion #OrdenAsig
+| funcion #OrdenFunc
+;
+
+asignacion : IDENT ASIG expresion[false,null,null] ;
+
+funcion : IDENT PARENTESISABIERTO IDENT PARENTESISCERRADO ASIG expresion ;
+
+expresion : PARENTESISABIERTO expresion PARENTESISCERRADO #ParExpr
+| MENOS expresion
+#UnarioMenosExpr
+| expresion POR expresion #PorExpr
+| expresion MAS expresion #MasExpr
+| expresion MENOS expresion #MenosExpr
+| NUMERO #NumExpr
+| IDENT #IdentExpr
+| IDENT PARENTESISABIERTO expresion PARENTESISCERRADO #LlamadaExpr
+;

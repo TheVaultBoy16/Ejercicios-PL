@@ -1,0 +1,12 @@
+VARIABLES
+   HList l1,l2; //Listas hibridas
+   IList l3;    //Listas enteras
+   BList l4;    //Listas booleanas
+   Integer i,j;
+   Boolean b;
+
+ASIGNACIONES
+   i=[];
+   l1=[];
+   l2=append(l4,[]);
+

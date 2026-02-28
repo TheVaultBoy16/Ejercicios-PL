@@ -1,0 +1,13 @@
+VARIABLES: "VARIABLES"
+VAR: ('a'|'b'|'c'|...|'z')('a'|'b'|'c'|...|'z'|'0'|'1'|...|'9')*
+PyC: ";"
+COMA: ","
+INSTRUCCIONES: "INSTRUCCIONES"
+DEF: "DEF"
+EVAL: "EVAL"
+MAS: "+"
+MENOS: "-"
+POR: "*"
+PA: "("
+PC: ")"
+NUMERO: ('-')?('0'|'1'|...|'9')+

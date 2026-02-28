@@ -1,0 +1,17 @@
+VARIABLES x,y,z,a,b;
+
+INSTRUCCIONES
+   a DEF x - 1;
+   EVAL a;        //{a}->{x}->{}
+   x DEF (y+1);
+   EVAL x;        //{x}->{y}->{}
+   y DEF b+z;
+   b DEF z;
+   EVAL y;        //{y}->{b,z}->{}
+   z DEF x+2;
+   b DEF 1;
+   EVAL a;        //{a}->{x}->{y}->{b,z}->{x}  ciclo
+   EVAL b;        //{b}->{}
+   EVAL x;        //{x}->{y}->{b,z}->{x} ciclo
+   EVAL y;
+   EVAL z;

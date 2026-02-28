@@ -1,0 +1,60 @@
+DISEÑO
+------
+(Decisión 1) Detectar expresiones ambiguas:
+     A la expresión se le asocia un centinela (cent_amb) para indicar si es ambigua o no
+
+expresion dev cent_amb:
+   NUMERO                                       {cent_amb=no ambigua}
+   IDENT PARENTESISABIERTO PARENTESISCERRADO    {cent_amb=no ambigua}
+   IDENT                                        {cent_amb=consultar en memoria si la variable es o no ambigua}
+   centinela1=expresion (MAS|MENOS|POR|DIV) centinela2=expresion
+       {a cada parte de la expresión le asociamos un centinela
+        La ambigüedad de la expresion cent_amb dependerá de la ambigüedad de cada parte de ésta.
+        Sólo en el caso de no ambigüedad en cada parte, la expresión será no ambigua.}
+   PA cent_amb=expresion PC    La ambigüedad no dependerá de los paréntesis sino de lo que hay dentro.
+
+(Decisión 2) Detectar asignaciones ambiguas:
+      Inicialmente cada variable declarada tiene que tener un centinela indicando que es ambígua.
+      Esto implica una memoria para almacenar esta información.
+      La estructura de la memoria:  variable-centinela de ambigüedad
+
+      variables: IDENT  COMA variables {memorizar IDENT como variable ambigua}
+               | IDENT {memorizar IDENT como variable ambigua}
+               ;
+
+      IDENT ASIG centinela=expresion
+          {Suponemos el cálculo del centinela de ambigüedad de la expresión (ver Decisión 1)
+           Hay que actualizar la memoria de variables con el centinela asociado a la expresión
+           Emitir mensaje en caso de asignación ambigua.}
+
+
+
+
+Gramática Atribuida
+-------------------
+Global:
+   memoria:  para almacenar variable-centinela de ambigüedad
+
+programa : declaracion_variables instrucciones
+
+declaracion_variables: VARIABLES variables PUNTOYCOMA
+         ;
+
+variables: IDENT COMA variables {memorizar IDENT como variable ambigua}
+         | IDENT {memorizar IDENT como variable ambigua}
+
+instrucciones: INSTRUCCIONES (asignacion)*
+
+asignacion : IDENT ASIG cent_amb=expresion PUNTOYCOMA
+                       {Suponemos el cálculo del centinela de ambigüedad de la expresión (ver Decisión 1)
+                        Hay que actualizar la memoria de variables con el centinela asociado a la expresión
+                        Emitir mensaje en caso de asignación ambigua.}
+
+expresion dev cent_amb: centinela1=expresion (MAS|MENOS|POR|DIV) centinela2=expresion
+                   {a cada parte de la expresión le asociamos un centinela
+                    La ambigüedad de la expresion cent_amb dependerá de la ambigüedad de cada parte de ésta.
+                    Sólo en el caso de no ambigüdad en cada parte, la expresión será no ambigua.}
+          | NUMERO                                     {cent_amb=no ambigua}
+          | IDENT PARENTESISABIERTO PARENTESISCERRADO  {cent_amb=no ambigua}
+          | IDENT                                      {cent_amb=consultar en memoria si la variable es o no ambigua}
+          | PARENTESISABIERTO cent_amb=expresion PARENTESISCERRADO

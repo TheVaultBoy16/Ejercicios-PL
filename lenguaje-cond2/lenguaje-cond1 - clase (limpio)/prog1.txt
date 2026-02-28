@@ -1,0 +1,20 @@
+PROGRAMA                                    
+   VARIABLES x,y;  //x=0,y=0
+   INSTRUCCIONES    //hay que interpretar
+      x = 1;       //x=1,y=0   hay que interpretar
+      y = 2;       //x=1,y=2   hay que interpretar
+      mostrar(x,y);  // mostrar x = 1 e y = 2   hay que interpretar
+      si (x>y) entonces       //no hay que interpretar
+         ruptura;
+         x=y+8;
+      sino   //hay que interpretar
+         x=y; //x=2,y=2   hay que interpretar
+         mostrar(x,y); // mostrar x = 2 e y = 2   hay que interpretar
+         //ruptura;
+         si (x==y) entonces //hay que interpretar
+            x=10; y=20; //x=10,y=20  hay que interpretar
+            ruptura; //hay que interpretar
+            x=1; y=2; //no hay que interpretar
+         finsi
+     finsi
+     mostrar(x,y);   //mostrar x=10, y=20  hay que interpretar

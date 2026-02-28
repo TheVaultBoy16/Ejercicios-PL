@@ -1,0 +1,46 @@
+Decisiones:
+
+1) Una memoria que almacene las variables IDENT con su valor, las variables se inicializaran a 0.
+        IDENT  |  VALOR
+          x         3
+
+2) Interpretacion de instrucciones:
+    2.1) DEF: Actualiza en memoria el valor de la variable.
+    2.2) EVAL: Consultar en memoria el valor de la varibale e imprimirlo por pantalla.
+
+3) Detectar y evitar asignaciones ciclicas: Hay que evitarlas, puesto que son indefinidas y no se interpretan. (cent?)
+
+Gramatica Atribuida:
+----------------------------------------------------------------
+(global) memoria
+
+programa : variables instrucciones EOF   #Prog ;
+
+variables: VARIABLES vs=idents PyC          #Vars ;  {almacenar las variables del conjunto vs en memoria con valor 0}
+
+idents dev vs :    VAR COMA vs2=idents              #Ids {almacenar VAR y vs2 en vs}
+          | VAR                          #Id {almacenar VAR en vs}
+          ;
+
+instrucciones : INSTRUCCIONES (definicion[cent]|evaluacion[cent])*  #Instrs ;
+
+definicion[cent] dev cent_nuevo : VAR DEF v=expresion PyC           #Def ; { si v=VAR entonces:
+                                                                                cent_nuevo=true // o actualizar en memoria con valor INDEF o null
+                                                                             sino:
+                                                                                actualizar en memoria la variable VAR con valor v
+                                                                             fsi}
+
+evaluacion[cent] : EVAL VAR PyC                    #Ev ;   {si cent==TRUE entonces:
+                                                                imprimir por pantalla VAR -> INDEF
+                                                            sino:
+                                                                 consultar en memoria el valor de VAR e imprimirlo por pantalla
+                                                            }
+
+expresion : PA expresion PC                  #ParExpr
+          | MENOS expresion                  #UnarioMenosExpr
+          | expresion POR expresion          #PorExpr
+          | expresion MAS expresion          #MasExpr
+          | expresion MENOS expresion        #MenosExpr
+          | NUMERO                           #NumExpr
+          | VAR                              #IdExpr
+          ;

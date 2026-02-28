@@ -1,0 +1,43 @@
+DISEÑO (ESPECIFICACIÓN DE GRAMÁTICA)
+------------------------------------
+Dos formas de diseñar una gramática:
+
+(1) De arriba-abajo: visión global, necesita abstraer para hacer manejable el diseño.
+(2) De abajo-arriba: visión local, resuelve partes más simples por separado pero luego hay que combinar.
+
+(Hemos seguido la estrategia arriba-abajo)
+
+programa : variables instrucciones
+         ;
+variables : VARIABLES idents PyC 
+          ;
+idents :    VAR COMA idents
+          | VAR 
+          ;    
+instrucciones : INSTRUCCIONES (definicion|evaluacion)*
+              ;                             
+definicion : VAR DEF expr PyC
+           ;
+evaluacion : EVAL VAR PyC
+           ;           
+expr : expr MAS expr     // expr: expr (MAS|MENOS|POR) expr
+     | expr MENOS expr   //     | NUMERO
+     | expr1             //     | MENOS expr
+     ;                   //     | VAR
+expr1 : expr1 POR expr1  //     | PA expr PC
+      | expr2            //     ;
+      ;
+expr2 : NUMERO
+      | MENOS expr
+      | VAR
+      | PA expr PC
+      ;
+
+      1+x*y
+      expr-> expr MAS expr -> expr1 MAS expr -> expr2 MAS expr -> NUMERO MAS expr ->
+        NUMERO MAS expr1 -> NUMERO MAS expr1 POR expr1 -> NUMERO MAS expr2 POR expr1 ->
+          NUMERO MAS VAR POR expr1 -> NUMERO MAS VAR POR expr2 -> NUMERO MAS VAR POR VAR
+
+      expr->expr MAS expr->
+
+      expr->expr POR expr->

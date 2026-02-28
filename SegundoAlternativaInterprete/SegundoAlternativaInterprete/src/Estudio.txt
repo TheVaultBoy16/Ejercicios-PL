@@ -1,0 +1,88 @@
+Decisiones:
+1) Una memoria que almacene los identificadores de las variables con su valor, en caso de que sea de tipo entero se inicializa a 0 y enc aos de que sea de tipo lista de inicializa a lista_vacia []
+
+            IDENT  |  VALOR
+              x    |    1
+              l1   |    [2,3]
+
+2) Un centinela que tomará el valor TRUE cuando se interprete un bloque y el valor FALSE cuando no, su valor se ira propagando por los bloques exteriores a los interiores pero no al reves. En el primer bloque de instrucciones tomara el valor TRUE.
+3) Instrucciones:
+    3.1) Asignacion: Actualiza en memoria con el valor calculado recursivamente de la expresion el valor de la variable que se asigne, si es tipo lista se añaden elementos a la lista y si es de tipo entero se actualiza el valor del entero
+    3.2) Condicionel: Evaluamos la condicion y en base a ello se interpreta el siguiente flujo de instrucciones.
+    3.3) Impresion: Consultamos en memoria el valor de las variables y las imprimimos por pantalla.
+
+Gramatica atribuida:
+----------------------------------------------------------------------------------
+
+programa : PROGRAMA variables instrucciones EOF ;
+
+variables : VARIABLES (decl_vars)*;
+
+tipo dev t: t=LIST | t=INT;
+
+decl_vars : t=tipo vs=vars PUNTOYCOMA; { si t== LIST entonces:
+                                            almacenar en memoria IDENT y lista vacia []
+                                         sino:
+                                            almacenar en memoria IDENT y 0
+                                         fsi
+                                         }
+
+vars dev vs : IDENT COMA vs2=vars {añadimos IDENT y vs2 a vs}
+     | IDENT {añadimos IDENT a vs}
+     ;
+
+instrucciones : INSTRUCCIONES {cent=TRUE} (lista_instrs[cent])? ;
+
+lista_instrs[cent] : cent_nuevo=instruccion[cent] (lista_instrs[cent_nuevo])? ;
+
+instruccion[cent] dev cent_nuevo : cent_nuevo=asignacion[cent]
+            | cent_nuevo=condicional[cent]
+            | cent_nuevo=impresion[cent]
+            ;
+
+asignacion[cent] dev cent_nuevo : IDENT (pos=indice)? ASIG v=expresion PUNTOYCOMA; { si cent==TRUE entonces:
+                                                                                      si existe pos entonces:
+                                                                                          actualizo en memoria la lista IDENT con los valores de pos
+                                                                                      sino:
+                                                                                          actualizo en memoria la variable IDENT con el valor v
+                                                                                     fsi
+                                                                                     cent_nuevo=cent
+                                                                                   }
+
+indice dev pos: CORCHETEABIERTO v=expresion_entera CORCHETECERRADO;
+
+condicional[cent] dev cent_nuevo :  SI PARENTESISABIERTO v=condicion PARENTESISCERRADO  {si cent==true entonces:
+                                                                                            si v==true entonces:
+                                                                                                cent_si=true
+                                                                                            sino:
+                                                                                                cent_si=false
+                                                                                          sino:
+                                                                                                cent_si=false
+                                                                                          }
+                  lista_instrs[cent_si]
+               FINSI;
+
+impresion[cent] dev cent_nuevo : MOSTRAR PARENTESISABIERTO vs=vars PARENTESISCERRADO PUNTOYCOMA ; {si cent==TRUE entonces:
+                                                                                                      consultar en memoria las variables de vs e imprimirlas por pantalla
+                                                                                                   fsi
+                                                                                                   cent_nuevo=cent
+                                                                                                  }
+
+
+condicion : expresion_entera MAYOR expresion_entera         #Mayor
+          | expresion_entera MENOR expresion_entera         #Menor
+          ;
+
+
+expresion: expresion_entera | expresion_lista;
+
+expresion_entera: expresion_entera MAS expresion_entera    #Mas
+     | expresion_entera MENOS expresion_entera  #Menos
+     | IDENT              #Var
+     | NUM              #Num
+     | IDENT CORCHETEABIERTO expresion_entera CORCHETECERRADO #ElemLista
+     ;
+
+expresion_lista:  CORCHETEABIERTO (expresiones)? CORCHETECERRADO;
+
+expresiones: expresion_entera (COMA expresiones)?;

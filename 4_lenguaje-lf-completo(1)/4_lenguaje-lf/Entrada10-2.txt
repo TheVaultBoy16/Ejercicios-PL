@@ -1,0 +1,12 @@
+VARIABLES x,y,z,a,b;
+INSTRUCCIONES   
+   a DEF -1;               //almacen_variables=[(a,-1)]
+   b DEF (a+1);            //almacen_variables=[(a,-1),(b,(a+1))]
+   EVAL b;                 //a=-1; b=(a+1); System.out.println(b);
+   a DEF 2;                //almacen_variables=[(a,2),(b,(a+1))]
+   EVAL b;                 //a=2; b=(a+1); System.out.println(b);
+   b DEF b + 1;            //almacen_variables=[(a,2),(b,b+1)]
+   z DEF 2*y;              //almacen_variables=[(a,2),(b,b+1),(z,2*y)]
+   EVAL z;                 //y=0;z=2*y;System.out.println(z);
+   EVAL b;                 //b=null;System.out.println(b);
+   

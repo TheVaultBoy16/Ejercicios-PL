@@ -1,0 +1,238 @@
+SOLUCIÓN (DISEÑO COMPILADOR LF --> Java)
+----------------------------------------
+
+El diseño del compilador obliga a definir cuándo una traducción es correcta.
+En cualquier traducción hay que decidir qué elementos de programación del
+lenguaje fuente se traducen en qué elementos de programación en el lenguaje
+destino preservando en lo posible la semántica del programa original.
+
+Sin embargo, asociar una expresión sin evaluar a una variable es un concepto de
+programación LF que no existe en Java. Cuando ésto ocurre, la traducción es
+necesariamente parcial o aproximada:
+(1) El compilador generará código para la instrucción EVAL pero no para la
+    instrucción DEF.
+    Esta generación de código se basa en el concepto de estado.
+    Por estado se entiende el valor asociado a la variable en cada instrucción EVAL.
+    ejemplo:
+             VARIABLES  x, y, z, a, b;
+                INSTRUCCIONES
+                   a DEF -1;
+                   b DEF (a+1);
+                   EVAL b;
+                   //1:  estado=(b,0)
+                   a DEF 2;
+                   EVAL b;
+                   //2:  estado=(b,3)
+                   b DEF b + 1;
+                   z DEF 2*y;
+                   EVAL z;
+                   //3:  estado=(z,0)
+                   EVAL b;
+                   //4:  estado=(b,INDEF)
+
+Un programa Java traduce correctamente un programa LF si cada posición del
+programa Java equivalente a una instrucción EVAL en el programa original,
+el estado de la variable evaluada coincide con el valor computado por el
+código Java correspondiente. Esta computación simula la evaluación de la
+variable en LF.
+De acuerdo a esta definición, mostramos un programa LF de ejemplo y la parte
+principal de su compilación:
+
+        VARIABLES  x, y, z, a, b;                  Integer x, y, z, a, b;
+        INSTRUCCIONES
+           a DEF -1;                               a=-1;
+           b DEF (a+1);                            b=(a+1);
+           EVAL b;                                 System.out.println("(Compilador) b="+b+";");
+           //1:  estado=(b,0)                      //1:  estado=(b,0)
+           a DEF 2;                                a=-2;
+           EVAL b;                                 b=(a+1);
+           //2:  estado=(b,3)                      System.out.println("(Compilador) b="+b+";");
+           b DEF b + 1;                            //2:  estado=(b,3)
+           z DEF 2*y;                              y=0;
+           EVAL z;                                 z=2*y;
+           //3:  estado=(z,0)                      System.out.println("(Compilador) z="+z+";");
+           EVAL b;                                 //3:  estado=(z,0)
+           //4:  estado=(b,INDEF)                  System.out.println("(Compilador) b=INDEF;");
+                                                   //4:  estado=(b,INDEF)
+
+(2) Para traducir de forma completa hay que definir la esquema de traducción de un programa LF
+
+    import java.io.*;
+    public class _Programa
+    {
+       public static void main(String[] args) {
+          generar codigo para declaracion de variables
+          generar codigo para cada instrucción
+       }
+    }
+
+   (b) generar codigo para declaracion de variables y
+       almacenar definiciones por defecto para cada variable.
+       (necesario para generar código de evaluación)
+
+       VARIABLES x,y,z,a,b; ---> Integer x,y,z,a,b;
+       almacen_definiciones=[(x,0),(y,0),(z,0),(a,0),(b,0))]
+
+   (c) generar codigo para cada instrucción
+
+      (c.1) No se genera código para la definición (ver (1))
+            Almacenar cada definición.
+           (necesario para generar código de evaluación)
+
+    a DEF -1;    almacen_definiciones=[(x,0),(y,0),(z,0),(a,-1),(b,0))]
+    b DEF (a+1); almacen_definiciones=[(x,0),(y,0),(z,0),(a,-1),(b,(a+1))]
+
+       (c.2) generar codigo para evaluación de variables
+
+            (a) Las variables con definición cíclica hay que
+                detectarlas y simular en Java su evaluación en LF.
+
+            (b) Las variables con definición no cíclica hay que
+                simular en Java su evaluación en LF. La definición no cíclica obliga
+                a secuenciar las variables de las que depende las variables evaluadas.
+
+
+                si (test(VAR)=CICLO) entonces
+   	               generar codigo para evaluación de
+   	               variable indefinida
+   	            si no
+   	               generar codigo para evaluación de
+   	               variable definida
+
+
+   	Gramática atribuida resultante:
+   	------------------------------
+    almacen_definiciones (global)
+
+    ----------------------------------------------
+
+    programa :  {generar codigo declaracion clase}                                      public class C {
+                    PROGRAMA variables instrucciones                                          ...
+                {generar codigo fin main                                                   }
+                 generar codigo fin clase}                                              }
+
+    variables : {generar codigo cabecera main} VARIABLES idents PyC
+    idents : VAR COMA idents {actualizar almacen_definiciones con una definicion
+                              por defecto para VAR}
+           | VAR {actualizar almacen_definiciones con una definicion
+                  por defecto para VAR}
+           ;
+
+    instrucciones : {generar codigo declaracion variables}
+                    INSTRUCCIONES (definicion|evaluacion)*
+
+    definicion : VAR DEF expr PyC
+                 {actualizar almacen_definiciones con una definicion expr para VAR}
+
+    evaluacion: EVAL VAR PyC
+       {
+           //test de ciclicidad ya visto en intérprete
+   	       si (test(VAR)=CICLO) entonces
+   	          generar codigo para evaluación de
+   	          variable VAR indefinida
+   	       si no
+   	          generar codigo para evaluación de
+   	          variable VAR definida
+   	   }
+
+expresion : PA expresion PC
+          | MENOS expresion
+          | expresion POR expresion
+          | expresion MAS expresion
+          | expresion MENOS expresion
+          | NUMERO
+          | VAR
+
+----------------------------------------------------
+
+generar codigo declaracion clase:
+   escribir en fichero:
+         import java.io.*;
+         public class _Programa{
+
+generar codigo cabecera main:
+   escribir en fichero:   public static void main(String[] args) {
+
+generar codigo fin main:
+   escribir en fichero:   }
+
+generar codigo fin clase:
+   escribir en fichero: }
+
+generar codigo declaracion variables:
+    txt="";
+    para cada VAR en almacen_definiciones
+      txt=txt+VAR
+      si VAR no es la ultima entonces
+         txt=txt+","
+      fsi
+    fpara
+    escribir en fichero: Integer txt ;
+
+generar codigo para evaluación de variable VAR indefinida:
+   escribir en fichero:
+         VAR = null;  //null es la representación Java de INDEF
+         System.out.println("(Compilador) VAR --->"+VAR);
+
+generar codigo para evaluación de variable VAR definida:
+      dep = calcular las variables de las que depende VAR
+            por niveles
+      para cada nivel n en dep (de menor a mayor o derecha a izquierda)
+        para cada variable v en el nivel n
+           si no se ha generado código para v entonces
+              def = consultar definicion de v en almacen_definiciones
+              escribir en fichero:
+                System.out.println("(Compilador) "+v+"="+def+";");
+           fsi
+        fpara
+     fpara
+
+calcular las variables de las que depende VAR:
+Ejemplo:
+   VARIABLES x,y,z,a,b;
+
+   INSTRUCCIONES
+      a DEF x - 1;
+      EVAL a;        //{a}->{x}->{}
+      x DEF (y+1);
+      EVAL x;        //{x}->{y}->{}
+      y DEF b+z;
+      EVAL y;        //{y}->{b,z}->{}
+      z DEF x+2;
+      b DEF 1;
+      EVAL a;
+
+
+     calcular_dependencias_por_niveles(nivel_variables, secuencia_niveles_variables)
+     pre: nivel_variables es el último nivel de las dependencias
+               de variables contenidas en secuencia_niveles_variables.
+
+        si (nivel_variables no es vacío) entonces
+           para cada variable v en nivel_variables
+              def = consultar definicion de v en almacen_definiciones
+              vars = extraer variables de def
+              añadir vars a siguiente_nivel_variables
+              si (siguiente_nivel_variables no es vacio)
+                 añadir siguiente_nivel_variables a secuencia_niveles_variables
+                 calcular_dependencias_por_niveles(siguiente_nivel_variables,secuencia_niveles_variables)
+              fsi
+           fpara
+        fsi
+
+     post: secuencia_niveles_variables contiene una secuencias de dependencias
+           de variables organizadas por niveles. Dado un par de niveles
+           consecutivos, i e i+1, el nivel i+1 contiene las variables de las que
+           dependen las variables del nivel i.
+
+     VARIABLES x,y,z,a,b;
+
+        INSTRUCCIONES
+           a DEF x - 1;
+           EVAL a;      //pre: nivel_variables = {a}  post: secuencia_niveles_variables = [{a},{x}]
+           x DEF (y+1);
+           EVAL x;       //pre: nivel_variables = {x} post: secuencia_niveles_variables = [{x},{y}]
+           y DEF b+z;
+           EVAL y;       //pre: nivel_variables = {y} post: secuencia_niveles_variables = [{y},{b,z}]
+           z DEF x+2;
+           b DEF 1;
+           EVAL a;      //pre: nivel_variables = {a}  post: secuencia_niveles_variables = [{a},{x},{y}]

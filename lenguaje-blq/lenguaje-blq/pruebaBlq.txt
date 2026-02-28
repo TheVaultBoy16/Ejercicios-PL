@@ -1,0 +1,12 @@
+                              //relacion_inclusion_entre_bloques=[]
+BLOQUE  x,z;                  //memoria={x,z}   relacion_inclusion_entre_bloques=[{x,z}]
+   x = 1;
+   m = 2*(x+7);               //Variable m no declarada: instrucción m=2*(x+7);
+   BLOQUE  x,m;               //memoria={x,m}   relacion_inclusion_entre_bloques=[{x,z}{x,m,z}]
+      x = m+z;
+      n = 3;                  //Variable n no declarada: instrucción n=3;
+   FBLOQUE                    //relacion_inclusion_entre_bloques=[{x,z}]
+   z = m+1;                   //Variable m no declarada: instrucción z=m+1;
+   x = z+n+p;                 //Variables p,n no declaradas: instrucción x=z+n+p;
+   r = x;                     //Variable r no declarada: instrucción r=x;
+FBLOQUE

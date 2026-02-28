@@ -1,0 +1,62 @@
+DISEÑO LÉXICO-SINTÁCTICO
+
+LÉXICO
+---------------
+
+
+NUMERO: (0|1|2|3|4|5|6|7|8|9)+
+VARIABLE: (x|y)(NUMERO)?
+PARENTESISABIERTO: '('
+PARENTESISCERRADO: ')'
+MAS: '+'
+MENOS: '-'
+POR: '*'
+DIV: '/'
+
+(x+(y-2)):
+PARENTESISABIERTO, VARIABLE, MAS,
+PARENTESISABIERTO, VARIABLE, MENOS
+NUMERO, PARCERRADO, PARCERRADO
+
+                        expresion
+            PARABIERTO  expresion   PARCERRADO
+
+            VARIABLE(x)   MAS(+)    expresion (y-2)
+
+                                PARABIERTO  expresion y-2   PARCERRADO
+
+                                VARIABLE y      MENOS -     NUMERO 2
+
+
+ANALIZADOR SINTÁCTICO:
+
+expresion:  NUMERO
+            | VARIABLE
+            | expresion MAS expresion
+            | expresion MENOS expresion
+            | expresion POR expresion
+            | expresion DIV expresion
+            | PARENTESISABIERTO expresion PARENTESISCERRADO
+
+
+1+(2**3)
+expresion MAS expresion
+    1               (2**3)
+  NUMERO            PARABIERTO expresion PARCERRADO
+                                2**3
+
+
+
+
+OPERADORES MULTIPLICIDAD:
+?: 0 o 1 vez
+*: 0 o más veces
++: 1 o más veces
+
+1+(2*3) -> NUMERO, MAS, PAR, NUMERO,....
+
+
+/*
+PROBANDO LENGUAJE
+*/
+(-3)

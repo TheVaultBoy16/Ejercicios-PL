@@ -1,0 +1,34 @@
+3 + (4 + 1);  v1=expresion[no llamada a funcion, nada, nada] MAS v2=expresion[no llamada a funcion, nada, nada]  { r = 3 + 5 }
+              v1=NUMERO                                      MAS   PARENTESISABIERTO v2=expresion[no llamada a funcion,  nada, nada] PARENTESISCERRADO
+                 v1=3                                            v1.1=expresion[no llamada a funcion,  nada, nada] MAS v2.1=expresion[no llamada a funcion,  nada, nada]
+                                                                 v1.1=NUMERO                                       MAS v2.1=NUMERO
+                                                                               { v2 = 4 + 1 }
+
+a = 1 + 1;         a | 2
+                  ------
+a-1;        expresion[no llamada a funcion, nada, nada]
+            v1=[no llamada a funcion, nada, nada][centinela, parametro, valor] MENOS v2=expresion[no llamada a funcion, nada, nada] { r = 2 - 1 }
+            IDENT  {si centinela = llamada a funcion entonces
+                         si parametro es IDENT entonces
+                             v1 = valor
+                         sino
+                             v1 = consultar el valor de IDENT en memoria de variables
+                         fsi
+                    sino
+                         v1 = consultar el valor de IDENT en memoria de variables
+                    fsi}
+
+f(a) = 10 * a;     f   |  a  |  10*a
+                   -----------------
+
+f(a);        expresion[no llamada a funcion, nada, nada]
+             IDENT PARENTESISABIERTO 2=expresion[no llamada a funcion, nada, nada] PARENTESISCERRADO
+                         { (a, 10*a)=consultar la funcion IDENT en la memoria de funciones
+                           r = 10*a[llamada a funcion, a, 2]}
+                           10=10[llamada a funcion, a, 2] POR 2=a[llamada a funcion, a, 2]
+                           20
+g(x) = 10*f(x) + a; 
+g(3);
+f(f(2)); 
+f(a+1); 
+f(g(f(0)+1))+a;
